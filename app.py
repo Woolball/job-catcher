@@ -30,6 +30,17 @@ logger = logging.getLogger(__name__)
 SITE_URL = os.environ.get("SITE_URL", "https://job-catcher.onrender.com").rstrip("/")
 DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
 
+# Memory allocator settings (glibc, i.e. Linux), applied before the model loads
+_libc = ctypes.CDLL(ctypes.util.find_library("c")) if os.name == "posix" else None
+_malloc_trim = getattr(_libc, "malloc_trim", None)
+_mallopt = getattr(_libc, "mallopt", None)
+if _mallopt:
+    # glibc gives each big block (over 128 KB) its own memory, returned to the system as soon as it is freed,
+    # but every such free raises that size limit (up to 32 MB), so the model's working buffers soon land in the
+    # shared heap instead, which fragments and grows. Keeping the limit at 128 KB lowered the peak of a search
+    # by 40-60 MB in the x86 test.
+    _mallopt(-3, 128 * 1024)  # -3 = M_MMAP_THRESHOLD
+
 Config.validate()
 init_error_reports()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
@@ -165,14 +176,10 @@ def search_jobs():
         return json_error("An unexpected error occurred while fetching jobs 🫤. Please try again later.", 500)
 
 
-# glibc (Linux) keeps memory freed after a search instead of returning it to the system, so each search would
-# leave the server's memory higher. Handing it back keeps the baseline low on a 512 MB server.
-_libc = ctypes.CDLL(ctypes.util.find_library("c")) if os.name == "posix" else None
-_malloc_trim = getattr(_libc, "malloc_trim", None)
-
-
 @app.teardown_request
 def release_search_memory(exc):
+    """glibc (Linux) keeps memory freed after a search instead of returning it to the system, so each search
+    would leave the server's memory higher. Handing it back keeps the baseline low on a 512 MB server."""
     if request.endpoint == "search_jobs" and _malloc_trim:
         gc.collect()
         _malloc_trim(0)
