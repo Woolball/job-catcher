@@ -210,15 +210,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return item;
     }
 
-    // "Why this matched": CV skills and terms found in the ad
+    // CV skills and terms found in the ad, shown as chips (no label, to save space)
     function matchedTerms(terms) {
         if (!Array.isArray(terms) || terms.length === 0) return null;
         const wrapper = el('div', 'matched-terms');
-        const label = el('span', 'matched-terms-label', 'Why it matched:');
         const list = el('ul', 'matched-terms-list');
         list.setAttribute('aria-label', 'Terms from your profile found in this job');
         terms.slice(0, 5).forEach(term => list.append(el('li', 'matched-term', term)));
-        wrapper.append(label, list);
+        wrapper.append(list);
         return wrapper;
     }
 

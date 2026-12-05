@@ -88,7 +88,7 @@ Each job gets a tag based on its place in your results, not on its raw score:
 
 Raw scores vary a lot from one search to another (language, how detailed the CV is), so the same number does not mean the same thing everywhere. Ranks do. Jobs with equal scores get the better tag.
 
-### 9. "Why it matched"
+### 9. Matched words
 
 Each of the top 50 jobs lists up to 5 words or two-word phrases from your CV that also appear in the ad.
 
