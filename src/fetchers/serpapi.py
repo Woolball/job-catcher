@@ -1,131 +1,114 @@
-import pandas as pd
-import logging
+"""Job retrieval from Google Jobs via SerpApi (https://serpapi.com/google-jobs-api)."""
+
 import asyncio
-import aiohttp
+import hashlib
+import logging
 import random
+
+import aiohttp
+import pandas as pd
+
 from config import Config
+
+from .. import cache
 from ..utils import devise_date_from_human_readable, filter_jobs_by_date
+from . import QuotaExceeded
 
-# Constants for SerpAPI
-API_URL = Config.SERP_API_URL
-API_KEY = Config.SERP_API_KEY
-
-# Configure logging
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 
-# Utility to rename columns for internal use
 def rename_serpapi_columns(jobs_df):
-    jobs_df = jobs_df.rename(columns={
-        'title': 'title',
-        'company_name': 'company',
-        'location': 'location',
-        'description': 'description',
-        'thumbnail': 'thumbnail',
-        'date_posted': 'date_posted',
-    })
-
-    # Rename keys inside the `apply_options` column
-    if 'apply_options' in jobs_df.columns:
-        jobs_df['apply_options'] = jobs_df['apply_options'].apply(lambda options: [
-            {k.replace('title', 'publisher').replace('link', 'apply_link'): v for k, v in option.items()}
-            for option in options
-        ] if isinstance(options, list) else options)
+    jobs_df = jobs_df.rename(columns={"company_name": "company"})
+    if "apply_options" in jobs_df.columns:
+        jobs_df["apply_options"] = jobs_df["apply_options"].apply(
+            lambda options: (
+                [{"publisher": o.get("title"), "apply_link": o.get("link")} for o in options]
+                if isinstance(options, list)
+                else []
+            )
+        )
     return jobs_df
 
 
-async def fetch_jobs_for_search_term(session, search_term, country, location, retries=3, backoff_factor=0.5):
-    """
-    Fetch jobs for a single search term from SerpAPI with retries, error handling, and pagination.
-    """
+def _cache_key(params):
+    identity = "|".join(f"{k}={params[k]}" for k in ("q", "location", "gl", "hl"))
+    return "serpapi:" + hashlib.sha256(identity.encode()).hexdigest()
+
+
+async def _get_page(session, params, retries=3, backoff_factor=0.5):
+    """One SerpApi page with retries. Counts against the daily budget."""
+    for attempt in range(retries):
+        if cache.increment_daily("serpapi_calls") > Config.SERPAPI_DAILY_CALL_LIMIT:
+            raise QuotaExceeded("Daily SerpApi budget reached")
+        try:
+            async with session.get(Config.SERP_API_URL, params=params) as response:
+                if response.status == 200:
+                    return await response.json()
+                logger.warning("SerpApi returned HTTP %s (attempt %s/%s)", response.status, attempt + 1, retries)
+                if response.status in (400, 401, 403):
+                    return None  # not worth retrying
+        except (TimeoutError, aiohttp.ClientError) as e:
+            logger.warning("SerpApi request failed: %r (attempt %s/%s)", e, attempt + 1, retries)
+        await asyncio.sleep(backoff_factor * (2**attempt) + random.uniform(0, 0.1))
+    return None
+
+
+async def fetch_jobs_for_search_term(session, search_term, country, location):
+    """Fetch up to NUM_SEARCH_PAGES pages for one search term, using the cache when possible."""
     params = {
         "engine": "google_jobs",
-        "q": f"{search_term}",
-        "location": f'{location}' if location else country['name'],
-        "gl": country['code'],
-        "api_key": API_KEY,
+        "q": search_term,
+        "location": location or country["name"],
+        "gl": country["code"],
+        "hl": "en",  # English UI text, so "posted 3 days ago" can be parsed without translation
     }
+    key = _cache_key(params)
+    cached = cache.get_json(key)
+    if cached is not None:
+        logger.info("Cache hit: %s jobs", len(cached))
+        return cached
 
     all_jobs = []
-    next_page_token = None
-
-    for page in range(Config.NUM_SEARCH_PAGES):
-        if next_page_token:
-            params["next_page_token"] = next_page_token
-
-        for attempt in range(retries):
-            try:
-                async with session.get(API_URL, params=params) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        jobs = data.get("jobs_results", [])
-                        logger.info(
-                            f"Fetched {len(jobs)} jobs for search term '{search_term}' on page {page + 1}, attempt {attempt + 1}."
-                        )
-                        all_jobs.extend(jobs)
-
-                        # Get next page token
-                        next_page_token = data.get("serpapi_pagination", {}).get("next_page_token")
-                        break  # Exit retry loop on success
-                    else:
-                        logger.warning(
-                            f"Error fetching jobs (status {response.status}) for term '{search_term}' on page {page + 1} - Attempt {attempt + 1}/{retries}"
-                        )
-            except aiohttp.ClientError as e:
-                logger.error(f"Client error: {e} - Page {page + 1}, Attempt {attempt + 1}/{retries}")
-            except asyncio.TimeoutError as e:
-                logger.error(f"Timeout error: {e} - Page {page + 1}, Attempt {attempt + 1}/{retries}")
-
-            # Exponential backoff with jitter
-            delay = backoff_factor * (2 ** attempt) + random.uniform(0, 0.1)
-            await asyncio.sleep(delay)
-
-        if not next_page_token:
-            logger.info(f"No more pages available after page {page + 1}.")
+    page_params = {**params, "api_key": Config.SERP_API_KEY}
+    for _ in range(Config.NUM_SEARCH_PAGES):
+        data = await _get_page(session, page_params)
+        if not data:
             break
+        all_jobs.extend(data.get("jobs_results", []))
+        next_page_token = data.get("serpapi_pagination", {}).get("next_page_token")
+        if not next_page_token:
+            break
+        page_params["next_page_token"] = next_page_token
 
-    logger.info(f"Total jobs fetched for '{search_term}': {len(all_jobs)}")
+    logger.info("Fetched %s jobs for one search term", len(all_jobs))
+    if all_jobs:
+        cache.set_json(key, all_jobs)
     return all_jobs
 
 
 async def fetch_jobs(search_terms, country, location, interval):
-    """
-    Fetch jobs concurrently for multiple search terms and process them as a DataFrame.
-    """
-    day_interval = Config.INTERVAL_MAPPING.get(interval, 30)
-
-    async with aiohttp.ClientSession() as session:
+    """Fetch jobs concurrently for all search terms and return them as one DataFrame."""
+    timeout = aiohttp.ClientTimeout(total=Config.HTTP_TIMEOUT_SECONDS)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
         tasks = [fetch_jobs_for_search_term(session, term, country, location) for term in search_terms]
-        results = await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
 
-        # Flatten results into a list of jobs
-        all_jobs = [job for result in results for job in result if result]
-        if not all_jobs:
-            return pd.DataFrame()
-        all_jobs_df = pd.DataFrame(all_jobs)
+    for result in results:
+        if isinstance(result, QuotaExceeded):
+            raise result
+    all_jobs = [job for result in results if isinstance(result, list) for job in result]
+    for result in results:
+        if isinstance(result, Exception):
+            logger.error("Search task failed: %r", result)
+    if not all_jobs:
+        return pd.DataFrame()
 
-        # Extract and handle 'posted_at'
-        all_jobs_df['posted_at'] = all_jobs_df.apply(
-            lambda job: job['detected_extensions']['posted_at']
-            if 'detected_extensions' in job and isinstance(job['detected_extensions'], dict) and 'posted_at' in job['detected_extensions']
-            else 'today',
-            axis=1
-        )
-
-        all_jobs_df['posted_at'] = all_jobs_df['posted_at'].replace(['', None], 'today').fillna('today')
-        all_jobs_df = devise_date_from_human_readable(all_jobs_df, 'posted_at', 'date_posted')
-        all_jobs_df = filter_jobs_by_date(all_jobs_df, day_interval, 'date_posted')
-        if not all_jobs_df.empty:
-            all_jobs_df = rename_serpapi_columns(all_jobs_df)
+    all_jobs_df = pd.DataFrame(all_jobs)
+    all_jobs_df["posted_at"] = all_jobs_df.get("detected_extensions", pd.Series(dtype=object)).apply(
+        lambda ext: ext.get("posted_at") if isinstance(ext, dict) else None
+    )
+    all_jobs_df = devise_date_from_human_readable(all_jobs_df, "posted_at", "date_posted")
+    all_jobs_df = filter_jobs_by_date(all_jobs_df, Config.INTERVAL_MAPPING.get(interval, 30), "date_posted")
+    if all_jobs_df.empty:
         return all_jobs_df
-
-
-# Example usage
-if __name__ == "__main__":
-    search_terms = ["UX Researcher", "UX Designer"]
-    location = "Vaud"
-    country = {'name': "Switzerland", 'code': 'ch'}
-    interval = 'month'
-
-    all_jobs_df = asyncio.run(fetch_jobs(search_terms, country, location, interval))
+    return rename_serpapi_columns(all_jobs_df)

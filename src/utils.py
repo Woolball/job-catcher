@@ -1,40 +1,46 @@
-import os
-import regex as re
-from urllib.parse import urlparse
-import magic
-from flask import jsonify
-from config import Config
-import pandas as pd
 import csv
-from werkzeug.utils import secure_filename
-import pdfplumber
-import docx
-import pypandoc
-from langid.langid import LanguageIdentifier, model
-import stopwordsiso
+import io
 import logging
+import os
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlparse
+
+import docx
+import pandas as pd
+import pdfplumber
+import regex as re
+import stopwordsiso
+from langid.langid import LanguageIdentifier, model
 from rapidfuzz import process as rf_process
 from rapidfuzz.fuzz import ratio
-from google.cloud import translate_v2 as translate
-from datetime import datetime, timedelta, timezone
+from striprtf.striprtf import rtf_to_text
 
+from config import Config
 
-# Initialize logger
 logger = logging.getLogger(__name__)
 lang_identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
-delimiters = r'[,;.]+'
+DELIMITERS = r"[,;.]+"
 
-# Google Translate setup
-os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = Config.GOOGLE_APPLICATION_CREDENTIALS
-translate_client = translate.Client()
-DIGIT_PLACEHODER = r'5'
+
+class InputError(ValueError):
+    """Invalid user input; the message is safe to show to the user."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+# ---------------------------------------------------------------------------
+# Text helpers
+# ---------------------------------------------------------------------------
+
 
 def preprocess_text(text):
-    """Efficient text preprocessing: convert to lowercase, replace non-alphanumeric chars, reduce spaces."""
+    """Lowercase, keep letters and digits of any script, collapse everything else into single spaces."""
     if not text:
-        return ''
-    # Use Unicode properties to keep letters (any language) and numbers, replacing other chars
-    return re.sub(r'[^\p{L}\p{N}]+', ' ', text.lower()).strip()
+        return ""
+    return re.sub(r"[^\p{L}\p{N}]+", " ", text.lower()).strip()
+
 
 def detect_language(text):
     if not text:
@@ -42,295 +48,243 @@ def detect_language(text):
     lang, confidence = lang_identifier.classify(text[:500])
     return lang if confidence >= 0.3 else None
 
+
 stopwords_cache = {}
 
-def remove_stopwords(text_list, lang_code, fallback_lang='en'):
+
+def remove_stopwords(text_list, lang_code, fallback_lang="en"):
     """Remove stopwords from a list of texts based on detected language."""
     if lang_code not in stopwords_cache:
-        if stopwordsiso.has_lang(lang_code):
+        if lang_code and stopwordsiso.has_lang(lang_code):
             stopwords_cache[lang_code] = set(stopwordsiso.stopwords(lang_code))
         elif stopwordsiso.has_lang(fallback_lang):
-            logger.warning(f"Stopwords for '{lang_code}' not found. Using fallback: {fallback_lang}.")
             stopwords_cache[lang_code] = set(stopwordsiso.stopwords(fallback_lang))
         else:
-            logger.warning(f"Neither '{lang_code}' nor fallback '{fallback_lang}' have stopword lists.")
             return text_list
 
     stopwords = stopwords_cache[lang_code]
+    return [" ".join(word for word in text.split() if word not in stopwords) for text in text_list]
 
-    return [
-        ' '.join([word for word in text.split() if word not in stopwords])
-        for text in text_list
-    ]
+
+def split_terms(value):
+    """Split a comma/semicolon/period separated field into clean, non-empty, de-duplicated terms."""
+    terms = [preprocess_text(term) for term in re.split(DELIMITERS, value or "")]
+    return list(dict.fromkeys(t for t in terms if t))
+
+
+# ---------------------------------------------------------------------------
+# CV file handling (entirely in memory; nothing is written to disk)
+# ---------------------------------------------------------------------------
 
 
 def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in Config.ALLOWED_EXTENSIONS
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in Config.ALLOWED_EXTENSIONS
 
 
-def get_file_mime_type(file_path):
-    return magic.from_file(file_path, mime=True)
-
-
-def extract_text_from_file(file_path, mime_type):
-    """Extracts text from different file formats based on MIME type."""
+def detect_file_type(data):
+    """Identify the document type from its first bytes, ignoring the (untrusted) filename and browser MIME type."""
+    if data.startswith(b"%PDF"):
+        return "pdf"
+    if data.startswith(b"PK\x03\x04"):
+        return "docx"  # a ZIP container; python-docx validates that it really is a Word document
+    if data.lstrip(b"\xef\xbb\xbf \r\n\t").startswith(b"{\\rtf"):
+        return "rtf"
     try:
-        extractors = {
-            'application/pdf': extract_text_from_pdf,
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': extract_text_from_docx,
-            'application/msword': extract_text_from_docx,
-            'application/rtf': extract_text_from_rtf,
-            'text/plain': extract_text_from_txt
-        }
-        if mime_type not in extractors:
-            raise ValueError(f"Unsupported file type: {mime_type}")
-        return extractors[mime_type](file_path)
-    except Exception as e:
-        logger.error(f"Error extracting text from file {file_path}: {str(e)}")
-        raise ValueError(f"Failed to process file: {file_path}. Error: {str(e)}")
+        data[:4096].decode("utf-8")
+        return "txt"
+    except UnicodeDecodeError:
+        return None
 
 
-def extract_text_from_pdf(file_path):
-    """Extract text from a PDF using pdfplumber."""
-    with pdfplumber.open(file_path) as pdf:
-        return ' '.join([page.extract_text() for page in pdf.pages if page.extract_text()])
+def extract_text_from_pdf(data):
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        return " ".join(text for page in pdf.pages if (text := page.extract_text()))
 
-def extract_text_from_docx(file_path):
-    """Extract text from a DOCX file using python-docx."""
-    doc = docx.Document(file_path)
-    return ' '.join([paragraph.text for paragraph in doc.paragraphs])
 
-def extract_text_from_rtf(file_path):
-    """Extract text from an RTF file using pypandoc."""
-    return pypandoc.convert_file(file_path, 'plain')
+def extract_text_from_docx(data):
+    return " ".join(paragraph.text for paragraph in docx.Document(io.BytesIO(data)).paragraphs)
 
-def extract_text_from_txt(file_path):
-    """Extract text from a TXT file."""
-    with open(file_path, 'r', encoding='utf-8') as f:
-        return f.read()
+
+def extract_text_from_rtf(data):
+    return rtf_to_text(data.decode("utf-8", errors="replace"))
+
+
+def extract_text_from_txt(data):
+    return data.decode("utf-8", errors="replace")
+
+
+EXTRACTORS = {
+    "pdf": extract_text_from_pdf,
+    "docx": extract_text_from_docx,
+    "rtf": extract_text_from_rtf,
+    "txt": extract_text_from_txt,
+}
+
+
+def extract_cv_text(file_storage):
+    """Return preprocessed CV text from an uploaded file, or raise InputError."""
+    if not allowed_file(file_storage.filename or ""):
+        raise InputError("Unsupported CV file type. Please upload a .pdf, .docx, .rtf or .txt file.")
+
+    data = file_storage.read()
+    file_type = detect_file_type(data)
+    if file_type is None:
+        raise InputError("Unsupported CV file type. Please upload a .pdf, .docx, .rtf or .txt file.")
+
+    try:
+        raw_text = EXTRACTORS[file_type](data)
+    except Exception:
+        logger.warning("Could not read uploaded CV (type=%s)", file_type, exc_info=True)
+        raise InputError("We couldn't read that CV file. Please try another format.") from None
+
+    cv_text = " ".join(preprocess_text(raw_text).split()[: Config.CV_TEXT_LIMIT])
+    if not cv_text:
+        raise InputError("The CV file appears to be empty or unreadable.")
+    return cv_text
+
+
+# ---------------------------------------------------------------------------
+# Form validation
+# ---------------------------------------------------------------------------
 
 
 def validate_and_clean_input(form, files):
-    """Validates and cleans form inputs and file uploads."""
+    """Validate and normalise the search form. Returns a dict, or raises InputError."""
+    for field in ("search_terms", "preferred_keywords", "exclude_keywords", "required_keywords", "country", "region"):
+        if len(form.get(field, "")) > Config.MAX_FIELD_LENGTH:
+            raise InputError("One of the fields is too long.")
 
-    # Extract and preprocess text fields
-    search_terms = [preprocess_text(term.strip()) for term in re.split(delimiters, form.get('search_terms', ''))]
-    search_terms = [s for s in search_terms if s]
-    country_name, country_code = form.get('country', '').strip().split(',')
-    region = form.get('region', '').strip().split(',')[0]
-    #location = f"{region}, {country}" if region else country
+    search_terms = split_terms(form.get("search_terms"))
+    if not search_terms:
+        raise InputError("Please enter at least one job title.")
+    if len(search_terms) > Config.MAX_SEARCH_TERMS:
+        raise InputError(f"Please enter at most {Config.MAX_SEARCH_TERMS} job titles.")
 
-    preferred_keywords_pure = [preprocess_text(keyword.strip()) for keyword in re.split(delimiters, form.get('preferred_keywords', ''))]
-    preferred_keywords = preferred_keywords_pure + search_terms #append to the list of keywords all the search terms
-    preferred_keywords += [word for phrase in preferred_keywords for word in phrase.split()] #append to the list of keywords all individual words
-    preferred_keywords = list(set(preferred_keywords)) #remove duplicates
-    preferred_keywords += preferred_keywords_pure #duplicate original keywords as they deserve double the weight
-    preferred_keywords = [s for s in preferred_keywords if s] #remove empty strings
-    required_keywords = [preprocess_text(keyword.strip()) for keyword in
-                     re.split(delimiters, form.get('required_keywords', ''))]
-    if required_keywords == ['']:
-        required_keywords = []
-    exclude_keywords = [preprocess_text(keyword.strip()) for keyword in
-                     re.split(delimiters, form.get('exclude_keywords', ''))]
-    if exclude_keywords == ['']:
-        exclude_keywords = []
-    interval = form.get('posted_since', 'month')
+    country_name, _, country_code = form.get("country", "").strip().rpartition(",")
+    country_name, country_code = country_name.strip(), country_code.strip().lower()
+    if not country_name or not re.fullmatch(r"[a-z]{2}", country_code):
+        raise InputError("Please select a country.")
+    region = form.get("region", "").strip().split(",")[0].strip()
 
-    # Validate that the essential text fields are not empty after preprocessing
-    if not search_terms or all(not term for term in search_terms):
-        return jsonify({'error': 'Job titles are required and cannot be empty or gibberish'}), 400
-    if not country_name:
-        return jsonify({'error': 'Location is required and cannot be empty or gibberish'}), 400
+    interval = form.get("posted_since", "month")
+    if interval not in Config.INTERVAL_MAPPING:
+        interval = "month"
 
-    # Validate and clean the uploaded file
-    file = files.get('cv_file', None)
-    if file:
-        if not allowed_file(file.filename):
-            return jsonify({'error': 'Unsupported CV file extension'}), 400
-        else:
-            filename = secure_filename(file.filename)
-            file_path = os.path.join(Config.UPLOAD_FOLDER, filename)
-            file.save(file_path)
+    preferred_keywords_pure = split_terms(form.get("preferred_keywords"))
+    preferred_keywords = list(set(preferred_keywords_pure + search_terms))
+    preferred_keywords += [word for phrase in preferred_keywords for word in phrase.split()]
+    preferred_keywords = list(set(preferred_keywords))
+    preferred_keywords += preferred_keywords_pure  # the user's own keywords count double
 
-            # Detect MIME type
-            mime_type = get_file_mime_type(file_path)
-            if mime_type not in Config.ALLOWED_MIME_TYPES:
-                os.remove(file_path)
-                return jsonify({'error': 'Unsupported CV file type'}), 400
+    cv_file = files.get("cv_file")
+    cv_text = extract_cv_text(cv_file) if cv_file and cv_file.filename else " ".join(preferred_keywords)
 
-            # Extract and preprocess text from file
-            try:
-                raw_cv_text = extract_text_from_file(file_path, mime_type)
-                os.remove(file_path)
-            except Exception as e:
-                os.remove(file_path)
-                logger.error(f"Error processing CV file: {filename}. Exception: {str(e)}")
-                return jsonify({'error': f'Error processing CV file: {filename}'}), 500
-
-            cv_text = preprocess_text(raw_cv_text)
-            cv_text = ' '.join(cv_text.split()[:Config.CV_TEXT_LIMIT]) # limit cv text
-
-            # Check if CV text is empty after preprocessing
-            if not cv_text:
-                return jsonify({'error': 'CV file is empty or contains invalid content'}), 400
-    else:
-        cv_text = ' '.join(preferred_keywords)
-
-    # Return cleaned data
     return {
-        'search_terms': search_terms,
-        'country': {'name': country_name, 'code': country_code},
-        'region': region,
-        #'location': location,
-        'interval': interval,
-        'cv_text': cv_text,
-        'preferred_keywords': preferred_keywords,
-        'required_keywords': required_keywords,
-        'exclude_keywords': exclude_keywords
+        "search_terms": search_terms,
+        "country": {"name": country_name, "code": country_code},
+        "region": region,
+        "interval": interval,
+        "cv_text": cv_text,
+        "preferred_keywords": preferred_keywords,
+        "required_keywords": split_terms(form.get("required_keywords")),
+        "exclude_keywords": split_terms(form.get("exclude_keywords")),
     }
 
 
 def dump_ranked_jobs(ranked_jobs_df, file_path):
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
     ranked_jobs_df.to_csv(file_path, quoting=csv.QUOTE_NONNUMERIC, escapechar="\\", index=False)
 
 
-def translate_text(text, target_language='en'):
-    """
-    Translates text into the target language using Google Cloud Translation.
-    """
-    result = translate_client.translate(text, target_language=target_language)
-    return result['translatedText']
+# ---------------------------------------------------------------------------
+# Dates
+# ---------------------------------------------------------------------------
+
+_RELATIVE_UNITS = {
+    "minute": timedelta(minutes=1),
+    "min": timedelta(minutes=1),
+    "hour": timedelta(hours=1),
+    "hr": timedelta(hours=1),
+    "day": timedelta(days=1),
+    "week": timedelta(weeks=1),
+    "month": timedelta(days=30),
+    "year": timedelta(days=365),
+}
+_RELATIVE_PATTERN = re.compile(r"(\d+)\+?\s*(minute|min|hour|hr|day|week|month|year)s?\b", re.IGNORECASE)
 
 
-def strip_digits(text):
-    """Remove digits from a string and replace with a placeholder."""
-    return re.sub(r'\d+', DIGIT_PLACEHODER, text)
-
-
-def restore_digits(template, original):
-    """Restore digits from the original string into the template."""
-    digits = re.findall(r'\d+', original)
-    return re.sub(DIGIT_PLACEHODER, lambda _: digits.pop(0), template, count=len(digits))
-
-
-def batch_translate_posted_at(strings, dest_language="en"):
-    """
-    Batch translate unique strings by collapsing them into categories to minimize API calls.
-    """
-    # Create a map of stripped strings to originals
-    stripped_map = {strip_digits(s): [] for s in strings}
-    for s in strings:
-        stripped_map[strip_digits(s)].append(s)
-
-    # Translate only the unique stripped strings
-    stripped_strings = list(stripped_map.keys())
-    translated_map = {}
-    for stripped in stripped_strings:
-        try:
-            translated_text = translate_text(stripped, target_language=dest_language)
-            translated_map[stripped] = translated_text
-        except Exception as e:
-            logger.error(f"Error translating {stripped}: {e}")
-            translated_map[stripped] = stripped  # Fallback to the original if translation fails
-
-    # Map back the translations to the originals with digits restored
-    translations = {}
-    for stripped, originals in stripped_map.items():
-        for original in originals:
-            translations[original] = restore_digits(translated_map[stripped], original)
-
-    return translations
+def parse_relative_date(text, now=None):
+    """Turn English relative dates like '3 days ago' or '1 week ago' into a datetime. Unknown -> now."""
+    now = now or datetime.now(UTC)
+    if not isinstance(text, str):
+        return now
+    match = _RELATIVE_PATTERN.search(text)
+    if match:
+        return now - int(match.group(1)) * _RELATIVE_UNITS[match.group(2).lower()]
+    if "yesterday" in text.lower():
+        return now - timedelta(days=1)
+    return now
 
 
 def devise_date_from_human_readable(jobs_df, human_readable_date_column_name, date_column_name):
-    # Batch translation of date strings
-    translations = batch_translate_posted_at(jobs_df[human_readable_date_column_name], dest_language="en")
-
-    # Add a column for translated date strings
-    jobs_df['translated_date'] = jobs_df[human_readable_date_column_name].map(translations)
-
-    # Date calculation
-    today = datetime.now(timezone.utc)
-
-    def calculate_date(translated_date):
-        number = 1
-        if isinstance(translated_date, str):
-            number_match = re.search(r'\d+', translated_date)
-            if number_match:
-                number = int(number_match.group())
-
-            if "day" in translated_date:
-                return today - timedelta(days=number)
-            elif "hour" in translated_date:
-                return today - timedelta(hours=number)
-            elif "month" in translated_date:
-                return today - timedelta(days=number * 30)
-            elif "minute" in translated_date:
-                return today - timedelta(minutes=number)
-        return today
-
-    # Apply the calculation to the DataFrame
-    jobs_df[date_column_name] = jobs_df['translated_date'].apply(calculate_date)
-
-    # Drop the intermediate column if not needed
-    jobs_df.drop(columns=['translated_date'], inplace=True)
-
+    now = datetime.now(UTC)
+    jobs_df[date_column_name] = jobs_df[human_readable_date_column_name].apply(lambda t: parse_relative_date(t, now))
     return jobs_df
 
 
 def filter_jobs_by_date(jobs_df, day_interval, date_column_name):
-    today = datetime.now(timezone.utc)
-    cutoff_date = today - timedelta(days=day_interval)
-    filtered_jobs = jobs_df[pd.to_datetime(jobs_df[date_column_name], errors='coerce') >= cutoff_date]
-    return filtered_jobs.reset_index(drop=True)
+    cutoff_date = datetime.now(UTC) - timedelta(days=day_interval)
+    dates = pd.to_datetime(jobs_df[date_column_name], errors="coerce", utc=True)
+    return jobs_df[dates >= cutoff_date].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Job post cleaning & de-duplication
+# ---------------------------------------------------------------------------
 
 
 def extract_domain(url):
     """Extracts the domain name from a URL."""
-    parsed_url = urlparse(url)
-    domain = parsed_url.netloc.split('.')[-2]  # Get the domain name
-    return domain.capitalize()
+    parts = urlparse(url).netloc.split(".")
+    return (parts[-2] if len(parts) > 1 else parts[0]).capitalize()
 
 
 def clean_url(url):
     """Removes query parameters and unnecessary subdomains from the URL."""
     parsed_url = urlparse(url)
     # Handle Indeed and Talent sites, preserving the first query parameter
-    if 'indeed' in parsed_url.netloc or 'talent' in parsed_url.netloc:
-        query_params = parsed_url.query.split('&')
-        first_param = query_params[0] if query_params else ''
+    if "indeed" in parsed_url.netloc or "talent" in parsed_url.netloc:
+        query_params = parsed_url.query.split("&")
+        first_param = query_params[0] if query_params else ""
         base_url = f"{parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}"
         return f"{base_url}?{first_param}" if first_param else base_url
     # Check if the domain is LinkedIn and remove subdomains like 'ch.'
-    if 'linkedin' in parsed_url.netloc:
-        netloc_parts = parsed_url.netloc.split('.')
+    if "linkedin" in parsed_url.netloc:
+        netloc_parts = parsed_url.netloc.split(".")
         if len(netloc_parts) > 2:  # Remove subdomain if it exists
-            netloc = '.'.join(netloc_parts[-2:])  # Keep only the main domain and TLD
+            netloc = ".".join(netloc_parts[-2:])  # Keep only the main domain and TLD
             return f"{parsed_url.scheme}://{netloc}{parsed_url.path}"
     # For other URLs, simply remove query parameters
-    return url.split('?')[0]
+    return url.split("?")[0]
 
 
 def process_job_dataframe(jobs_df):
     if not jobs_df.empty:
         # Format date and preprocess columns
-        #jobs_df['date_posted'] = pd.to_datetime(jobs_df['date_posted'], errors='coerce').fillna(pd.Timestamp(datetime.now())).dt.strftime('%b %d')
-        jobs_df['date_posted'] = pd.to_datetime(jobs_df['date_posted'], errors='coerce')
-        jobs_df.loc[jobs_df['date_posted'].isna(), 'date_posted'] = pd.Timestamp.today(tz='UTC')
-        jobs_df['date_posted'] = pd.to_datetime(jobs_df['date_posted'], errors='coerce')
-        jobs_df['date_posted'] = jobs_df['date_posted'].dt.strftime('%b %d')
-        jobs_df['display_title'] = jobs_df['title'].fillna('').replace('', 'Unknown').str.strip()
-        jobs_df['display_company'] = jobs_df['company'].fillna('').replace('', 'Unknown').str.strip().str.title()
-        jobs_df['title'] = jobs_df['display_title'].apply(preprocess_text)
-        jobs_df['description'] = jobs_df['description'].fillna('').apply(preprocess_text)
-        jobs_df['description'] = (jobs_df['title'] + ' ' + jobs_df['description']).str.strip()
-        jobs_df['company'] = jobs_df['display_company'].apply(preprocess_text)
+        dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True)
+        jobs_df["date_posted"] = dates.fillna(pd.Timestamp.now(tz="UTC")).dt.strftime("%b %d")
+        jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
+        jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
+        jobs_df["title"] = jobs_df["display_title"].apply(preprocess_text)
+        jobs_df["description"] = jobs_df["description"].fillna("").apply(preprocess_text)
+        jobs_df["description"] = (jobs_df["title"] + " " + jobs_df["description"]).str.strip()
+        jobs_df["company"] = jobs_df["display_company"].apply(preprocess_text)
 
         # Add first word of company for fuzzy matching
-        jobs_df['first_word_company'] = jobs_df['display_company'].str.split().str[0].apply(preprocess_text)
+        jobs_df["first_word_company"] = jobs_df["display_company"].str.split().str[0].apply(preprocess_text)
 
         # Precompute fuzzy matches for title and first_word_company
-        jobs_df['merge_key'] = jobs_df['title'] + ' ' + jobs_df['first_word_company']
+        jobs_df["merge_key"] = jobs_df["title"] + " " + jobs_df["first_word_company"]
         merge_groups = {}
         visited_indices = set()
 
@@ -339,12 +293,7 @@ def process_job_dataframe(jobs_df):
                 continue
 
             # Find close matches using rapidfuzz
-            matches = rf_process.extract(
-                row['merge_key'],
-                jobs_df['merge_key'].tolist(),
-                scorer=ratio,
-                score_cutoff=80
-            )
+            matches = rf_process.extract(row["merge_key"], jobs_df["merge_key"].tolist(), scorer=ratio, score_cutoff=80)
 
             # Collect indices of matching rows
             matched_indices = [match[2] for match in matches if match[2] != idx]
@@ -367,44 +316,47 @@ def process_job_dataframe(jobs_df):
             # Combine apply options from all group members
             combined_apply_options = []
             for idx in indices:
-                options = jobs_df.loc[idx, 'apply_options']
+                options = jobs_df.loc[idx, "apply_options"]
                 if isinstance(options, list):
                     combined_apply_options.extend(options)
 
             # Remove duplicate options by apply_link
-            combined_apply_links = list({clean_url(option['apply_link']) for option in combined_apply_options})
+            combined_apply_links = list(
+                {clean_url(o["apply_link"]) for o in combined_apply_options if isinstance(o.get("apply_link"), str)}
+            )
 
             # Consolidate row (keep the first row as base)
             base_row = jobs_df.loc[group_idx].copy()
-            base_row['apply_links'] = combined_apply_links
+            base_row["apply_links"] = combined_apply_links
             consolidated_rows.append(base_row)
 
         # Create new DataFrame from consolidated rows
         jobs_df = pd.DataFrame(consolidated_rows)
 
         # Drop the temporary columns
-        jobs_df = jobs_df.drop(columns=['first_word_company', 'merge_key'], errors='ignore')
+        jobs_df = jobs_df.drop(columns=["first_word_company", "merge_key"], errors="ignore")
 
         # Generate the links column
-        jobs_df['apply_options'] = jobs_df['apply_links'].apply(lambda links: [
-            {
-                'publisher': extract_domain(link),
-                'apply_link': link
-            }
-            for link in links if
-            not any(excluded in link.lower() for excluded in [s.lower() for s in Config.EXCLUDED_JOB_PUBLISHERS]) # exclude crappy job links
-        ] if isinstance(links, list) else [])
+        jobs_df["apply_options"] = jobs_df["apply_links"].apply(
+            lambda links: (
+                [
+                    {"publisher": extract_domain(link), "apply_link": link}
+                    for link in links
+                    if isinstance(link, str)
+                    and link.lower().startswith(("https://", "http://"))  # never pass on javascript: or data: links
+                    and not any(
+                        excluded in link.lower() for excluded in [s.lower() for s in Config.EXCLUDED_JOB_PUBLISHERS]
+                    )  # exclude crappy job links
+                ]
+                if isinstance(links, list)
+                else []
+            )
+        )
 
         # Drop rows where `apply_options` is an empty list
-        jobs_df = jobs_df[jobs_df['apply_options'].apply(len) > 0].reset_index(drop=True)
+        jobs_df = jobs_df[jobs_df["apply_options"].apply(len) > 0].reset_index(drop=True)
 
         # Drop intermediate columns
-        jobs_df = jobs_df.drop(columns=['first_word_company', 'merge_key'], errors='ignore')
+        jobs_df = jobs_df.drop(columns=["first_word_company", "merge_key"], errors="ignore")
 
     return jobs_df
-
-
-
-
-
-

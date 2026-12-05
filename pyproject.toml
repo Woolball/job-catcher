@@ -1,0 +1,68 @@
+[project]
+name = "job-catcher"
+version = "0.7.0"
+description = "A better job search based on semantic matching"
+readme = "README.md"
+license = "AGPL-3.0-only"
+authors = [{ name = "Ammar Halabi" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Web
+    "flask>=3.1",
+    "flask-limiter>=3.8",
+    "gunicorn>=23.0",
+    "python-dotenv>=1.0",
+    # Job retrieval & caching
+    "aiohttp>=3.12",
+    "redis>=5.2",
+    # Data & matching
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "sentence-transformers>=3.3",
+    "torch>=2.5",
+    "rapidfuzz>=3.10",
+    "regex>=2024.9",
+    "langid>=1.1.6",
+    "stopwordsiso>=0.6.1",
+    # stopwordsiso still imports pkg_resources, which setuptools removed in v81
+    "setuptools<81",
+    # CV parsing
+    "pdfplumber>=0.11",
+    "python-docx>=1.1",
+    "striprtf>=0.0.26",
+]
+
+[project.optional-dependencies]
+# Only needed for the experimental JobSpy-based fetcher (FETCHER=scraper)
+scraper = ["python-jobspy>=1.1.65"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+# CPU-only PyTorch: the default Linux wheels bundle several GB of NVIDIA GPU
+# libraries that the server cannot use.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["static"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]

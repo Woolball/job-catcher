@@ -1,5 +1,5 @@
-document.addEventListener('DOMContentLoaded', function() {
-    const locationInput = document.getElementById('country');
+document.addEventListener('DOMContentLoaded', () => {
+    const countrySelect = document.getElementById('country');
     const jobSearchForm = document.getElementById('jobSearchForm');
     const searchButton = document.getElementById('searchButton');
     const searchButtonText = document.getElementById('searchButtonText');
@@ -7,80 +7,79 @@ document.addEventListener('DOMContentLoaded', function() {
     const resultsSection = document.getElementById('resultsSection');
     const jobResults = document.getElementById('jobResults');
     const newSearchButton = document.getElementById('newSearchButton');
-    const formTitle = document.getElementById('form-title');
+    const fileInput = document.getElementById('cv_file');
     const navbar = document.querySelector('.navbar');
 
-    // Correct selector for custom file upload div
-    const fileUploadCustomDiv = document.querySelector('.custom-file-upload');
-    const fileInput = document.getElementById('cv_file');
-    const fileUploadLabel = document.querySelector('.file-upload-label');
-    const fileUploadText = document.querySelector('.file-upload-text');
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    const tooltipList = tooltipTriggerList.map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+    // Pre-select the visitor's country without calling any third-party service:
+    // use the hint provided by the server (from the CDN), else the browser's language region (e.g. "de-CH" -> CH).
+    function preselectCountry() {
+        const fromServer = document.body.dataset.countryHint;
+        const fromBrowser = (navigator.languages || [navigator.language])
+            .map(lang => (lang || '').split('-')[1])
+            .find(region => region && region.length === 2);
+        const code = (fromServer || fromBrowser || '').toUpperCase();
+        if (!code) return;
+        const option = Array.from(countrySelect.options).find(o => o.value.endsWith(',' + code));
+        if (option) {
+            countrySelect.value = option.value;
+            countrySelect.dispatchEvent(new Event('change'));
+        }
+    }
+    // The country list is filled by crs.min.js on page load; wait for it.
+    if (countrySelect.options.length > 1) preselectCountry();
+    else window.addEventListener('load', preselectCountry);
 
-    // Detect user's location
-    async function detectLocation() {
+    // Build an element with optional classes and text. Text is always inserted as text, never as HTML,
+    // because job titles, company names and links come from third-party job ads.
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function safeUrl(value) {
         try {
-            const response = await fetch('https://ipapi.co/json/');
-            const data = await response.json();
-            locationInput.value = [data.country_name, data.country_code];
-
-            // Trigger change event after setting the country value
-            const event = new Event('change');
-            locationInput.dispatchEvent(event);
-
-        } catch (error) {
-            console.error('Error detecting location:', error);
-            locationInput.value = '';
+            const url = new URL(value);
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+        } catch {
+            return null;
         }
     }
 
-    detectLocation();
+    function showMessage(message, kind = 'warning') {
+        jobResults.replaceChildren(el('div', `alert alert-${kind}`, message));
+        jobResults.firstChild.setAttribute('role', 'alert');
+        jobSearchForm.style.display = 'none';
+        resultsSection.style.display = 'block';
+    }
 
-    // Custom validation on form submission
-    jobSearchForm.addEventListener('submit', function(event) {
+    jobSearchForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
         const file = fileInput.files[0];
-        if (file) {
-            const allowedExtensions = /(\.pdf|\.docx|\.rtf|\.txt)$/i;
-            if (!allowedExtensions.exec(file.name)) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                alert('Invalid file type. Please upload a .pdf, .docx, .rtf, or .txt file.');
-                fileInput.value = ''; // Clear the input if invalid
-                return false;
-            }
+        if (file && !/\.(pdf|docx|rtf|txt)$/i.test(file.name)) {
+            alert('Invalid file type. Please upload a .pdf, .docx, .rtf, or .txt file.');
+            fileInput.value = '';
+            return;
         }
-    });
 
-
-    // Handle Job Search Form Submission
-    jobSearchForm.addEventListener('submit', async function(e) {
-        e.preventDefault();
-        event.stopImmediatePropagation();
         searchButton.disabled = true;
         searchButtonText.textContent = 'Searching...';
         searchSpinner.style.display = 'inline-block';
         resultsSection.style.display = 'none';
 
-        const formData = new FormData(jobSearchForm);
-
         try {
-            const response = await fetch('/search-jobs', {
-                method: 'POST',
-                body: formData
-            });
-            const data = await response.json();
-            if (response.ok) {
-                // Check if jobs are available
-                if (data.jobs.length === 0) {
-                    displayNoJobsMessage(data.message || "No jobs found. Please try different keywords.");
-                } else {
-                    displayResults(data.jobs);
-                }
+            const response = await fetch('/search-jobs', { method: 'POST', body: new FormData(jobSearchForm) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                alert(data.error || 'Something went wrong. Please try again.');
+            } else if (!data.jobs || data.jobs.length === 0) {
+                showMessage(data.message || 'No jobs found. Please try different keywords.');
             } else {
-                alert(data.error);
+                displayResults(data.jobs);
             }
         } catch (error) {
             console.error('Error fetching job results:', error);
@@ -92,125 +91,84 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-        // Display No Jobs Found Message
-        function displayNoJobsMessage(message) {
-            jobResults.innerHTML = `
-                <div class="alert alert-warning" role="alert">
-                    ${message}
-                </div>
-            `;
-            jobSearchForm.style.display = 'none';
-            resultsSection.style.display = 'block';
-        }
+    const TIER_CLASSES = {
+        'High match': 'tier-high',
+        'Mid match': 'tier-moderate',
+        'Tiny maybe': 'tier-low',
+        'Irrelevant': 'tier-irrelevant',
+    };
 
+    function applyLinkItem(option) {
+        const url = safeUrl(option.apply_link);
+        if (!url) return null;
 
-    // Display Job Search Results
+        const link = el('a', 'btn btn-sm btn-outline-primary');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        const host = url.hostname.replace(/^www\./, '');
+        const icon = el('img', 'favicon me-1');
+        icon.src = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`;
+        icon.alt = '';
+        icon.width = 16;
+        icon.height = 16;
+        icon.addEventListener('error', () => { icon.style.display = 'none'; });
+
+        link.append(icon, document.createTextNode(option.publisher || host));
+        const item = el('li', 'list-inline-item');
+        item.append(link);
+        return item;
+    }
+
+    function jobCard(job) {
+        const card = el('div', 'list-group-item job-card');
+
+        const top = el('div', 'd-flex justify-content-between align-items-start');
+        top.append(el('h5', 'mb-1', job.display_title), el('small', null, job.date_posted));
+
+        const middle = el('div', 'd-flex justify-content-between align-items-start');
+        middle.append(el('p', 'mb-1', job.display_company), el('small', TIER_CLASSES[job.tier] || '', job.tier));
+
+        const links = el('ul', 'list-inline mb-0');
+        (job.apply_options || []).map(applyLinkItem).filter(Boolean).forEach(item => links.append(item));
+        const linksWrapper = el('div', 'mt-2');
+        linksWrapper.append(links);
+
+        card.append(top, middle, linksWrapper);
+        return card;
+    }
+
     function displayResults(jobs) {
-        jobResults.innerHTML = '';
+        jobResults.replaceChildren(...jobs.map(jobCard));
         jobSearchForm.style.display = 'none';
         resultsSection.style.display = 'block';
-
-        // Push state to browser history for results view
-        history.pushState({ showResults: true }, '', '#results')
-
-        const faviconCache = new Map(); // Cache favicons for reuse
-
-        jobs.forEach(job => {
-            // Define color class based on the tier value
-            let tierClass = '';
-            switch (job.tier) {
-                case 'High match':
-                    tierClass = 'tier-high'; // Strong green for high
-                    break;
-                case 'Mid match':
-                    tierClass = 'tier-moderate'; // Moderate green for medium
-                    break;
-                case 'Tiny maybe':
-                    tierClass = 'tier-low'; // Faded green/yellow for low
-                    break;
-                case 'Irrelevant':
-                    tierClass = 'tier-irrelevant'; // Grey for irrelevant
-                    break;
-            }
-
-            const linkItems = job.apply_options.map(apply_option => {
-                const baseDomain = new URL(apply_option.apply_link).hostname.replace(/^www\./, '');
-
-                // Check if the favicon is already cached
-                let faviconHTML = faviconCache.get(baseDomain);
-
-                if (!faviconHTML) {
-                    // If not cached, generate and cache the favicon HTML
-                    const faviconURL = `https://icons.duckduckgo.com/ip3/${baseDomain}.ico`;
-                    faviconHTML = `<img src="${faviconURL}" alt="${apply_option.publisher}" class="favicon me-1" width="16" height="16" onerror="this.style.display='none'">`;
-                    faviconCache.set(baseDomain, faviconHTML);
-                }
-
-                return `
-                    <li class="list-inline-item">
-                        <a href="${apply_option.apply_link}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            ${faviconHTML} ${apply_option.publisher}
-                        </a>
-                    </li>
-                `;
-            }).join('');
-
-
-            const jobCard = `
-                <div class="list-group-item job-card">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <h5 class="mb-1">${job.display_title}</h5>
-                        <small>${job.date_posted}</small>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-start">
-                        <p class="mb-1">${job.display_company}</p>
-                        <small class="${tierClass}">${job.tier}</small>
-                    </div>
-                    <div class="mt-2">
-                        <ul class="list-inline mb-0">
-                            ${linkItems}
-                        </ul>
-                    </div>
-                </div>
-            `;
-            jobResults.innerHTML += jobCard;
-        });
+        history.pushState({ showResults: true }, '', '#results');
     }
 
     window.addEventListener('popstate', (event) => {
-        if (event.state && event.state.showResults) {
-            jobSearchForm.style.display = 'none';
-            resultsSection.style.display = 'block';
-        } else {
-            jobSearchForm.style.display = 'block';
-            resultsSection.style.display = 'none';
-        }
+        const showResults = Boolean(event.state && event.state.showResults);
+        jobSearchForm.style.display = showResults ? 'none' : 'block';
+        resultsSection.style.display = showResults ? 'block' : 'none';
     });
 
-
-    // New Search Button
-    newSearchButton.addEventListener('click', function() {
+    newSearchButton.addEventListener('click', () => {
         jobSearchForm.style.display = 'block';
         resultsSection.style.display = 'none';
     });
 
-    // Smooth scrolling for navigation links
+    // Smooth scrolling for in-page navigation links
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            document.querySelector(this.getAttribute('href')).scrollIntoView({
-                behavior: 'smooth'
-            });
+        anchor.addEventListener('click', (e) => {
+            const target = anchor.getAttribute('href').length > 1 && document.querySelector(anchor.getAttribute('href'));
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
         });
     });
 
-    // Change navbar background on scroll
     window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
+        navbar.classList.toggle('scrolled', window.scrollY > 50);
     });
 });
-
