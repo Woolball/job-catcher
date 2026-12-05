@@ -161,10 +161,19 @@ textarea.form-control {
 /* Fix hamburger menu button lines color */
 .navbar-toggler-icon {
     background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%28255, 255, 255, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-}navbar-togg
+}
 
-.navbar-collapse a {
-    color: black !important;
+.navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Once the page is scrolled the navbar turns white: switch the hamburger to dark lines */
+.navbar.scrolled .navbar-toggler {
+    border-color: rgba(33, 37, 41, 0.3);
+}
+
+.navbar.scrolled .navbar-toggler-icon {
+    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%2833, 37, 41, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
 }
 
 .job-card {
@@ -266,11 +275,13 @@ footer a:hover {
         border-radius: 5px;
         padding: 1rem;
     }
-    .navbar-nav .nav-link {
-        color: #212529; /* Set text color to black */
+    .navbar .navbar-collapse .nav-link {
+        color: #212529 !important; /* dark text on the white menu panel */
+        padding: 0.6rem 0.25rem;
     }
-    .navbar-nav .nav-link:hover {
-        color: #6610f2; /* Purple on hover */
+    .navbar .navbar-collapse .nav-link:hover,
+    .navbar .navbar-collapse .nav-link:focus-visible {
+        color: #6610f2 !important; /* Purple on hover */
     }
 }
 
@@ -569,6 +580,23 @@ footer a:hover {
     font-size: 1.1rem;
     line-height: 1.6;
     text-align: left; /* Left-aligns the paragraph text */
+}
+
+/* Narrow screens have no room for the avatar beside the text: show it above, centred */
+@media (max-width: 991.98px) {
+    .bio-content {
+        flex-direction: column;
+        align-items: center;
+    }
+    .avatar-img {
+        position: static;
+        margin-bottom: 1.25rem;
+    }
+}
+
+/* Sections reached from the menu shouldn't start under the fixed navbar */
+main section[id] {
+    scroll-margin-top: 70px;
 }
 
 

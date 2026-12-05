@@ -8,7 +8,7 @@ Job Catcher is a web application that allows users to rank job postings based on
 **See the live website: https://job-catcher.onrender.com/**
 
 ## Features
-- **Job Aggregator**: Uses Google’s job search API to gather listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter, Monster, and more, as well as from company career pages.
+- **Job Aggregator**: Searches several sources in parallel (Google Jobs via SerpApi, Adzuna, the public job services of Sweden and Germany, and Jobicy for remote jobs) and merges ads listed on several sites.
 - **Advanced Matching**: Reranks the results using several techniques to optimize the match with the user profile:
   - Semantic similarity with a sentence-transformers model (run with ONNX Runtime).
   - Semantic elite keyword matching.
@@ -35,7 +35,7 @@ Open http://127.0.0.1:5000. Job ads are retrieved through [SerpApi](https://serp
 - **CV (optional):** PDF, DOCX, RTF or TXT, up to 2 MB. It is read in memory and never stored.
 - **Preferred / exclude keywords:** boost or remove jobs containing these terms.
 
-Results show the top 50 jobs, each tagged High match, Mid match, Tiny maybe or Irrelevant.
+Results show the top 50 jobs, each tagged High match, Mid match, Tiny maybe or Irrelevant, with an excerpt of the ad and up to 5 "why it matched" terms: CV words and phrases found in the ad (computed in [`src/explain.py`](src/explain.py)).
 
 ## Configuration
 

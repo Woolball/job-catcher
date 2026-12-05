@@ -89,7 +89,7 @@
                                 <div class="card-body">
                                     <form id="jobSearchForm">
                                         <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <h5 class="mb-0">Search for several jobs</h5>
+                                            <h5 class="mb-0">Search several job titles at once</h5>
                                             <button type="button" class="btn btn-link text-decoration-none p-0" data-bs-toggle="modal" data-bs-target="#faqModal">
                                                 <i class="bi bi-lightbulb"></i> Tips
                                             </button>
@@ -99,7 +99,7 @@
                                         </div>
                                         <div class="form-floating mb-3 position-relative">
                                             <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="Job Title(s)" maxlength="500" required>
-                                            <label for="search_terms">Up to 5 titles, e.g., Product Manager, Event Planner</label>
+                                            <label for="search_terms">Up to 5 job titles, e.g. Product Manager, Event Planner</label>
                                         </div>
                                         <div class="row g-2 mb-3">
                                             <!-- Country Selector with Search -->
@@ -128,17 +128,17 @@
                                             <div class="col-md-3">
                                                 <div class="form-floating position-relative">
                                                     <select class="form-select" id="posted_since" name="posted_since">
-                                                        <option value="month">A month</option>
-                                                        <option value="week" selected>A week</option>
-                                                        <option value="3days">3 days</option>
-                                                        <option value="today">1 day</option>
+                                                        <option value="month">Past month</option>
+                                                        <option value="week" selected>Past week</option>
+                                                        <option value="3days">Past 3 days</option>
+                                                        <option value="today">Past day</option>
                                                     </select>
-                                                    <label for="posted_since">Since</label>
+                                                    <label for="posted_since">Posted</label>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <h5 class="mb-2">Your CV helps me match</h5>
+                                        <h5 class="mb-2">Add your CV for better matches</h5>
                                         <p class="text-muted small mb-3">It's optional. Your CV is read in memory and never stored.</p>
 
                                         <div class="form-floating mb-3">
@@ -149,13 +149,13 @@
                                         <h5 class="mb-2">Preferred keywords</h5>
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
-                                            <label for="preferred_keywords">E.g., social research, senior manager</label>
+                                            <label for="preferred_keywords">E.g. social research, senior manager</label>
                                         </div>
 
                                         <h5 class="mb-2">Exclude keywords</h5>
                                         <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Skill-Matching Terms" maxlength="500">
-                                            <label for="exclude_keywords">E.g., Junior, internship</label>
+                                            <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
+                                            <label for="exclude_keywords">E.g. junior, internship</label>
                                         </div>
 
                                         <!-- Errors are shown here (announced by screen readers) -->
@@ -187,35 +187,35 @@
                     <h2 class="text-center mb-4">How it works</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank">time-consuming and stressful</a>. With Job Catcher I want to save time by focusing on highly relevant job matches. Here's how:</p>
+                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. With Job Catcher, I want to save you time by focusing on the most relevant jobs. Here's how:</p>
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-search fs-2 text-primary me-3"></i>
                                         <h4 class="mb-0">Job Ad Retrieval</h4>
                                     </div>
-                                    <p>Collect ads from various platforms, using Google's job search API.</p>
+                                    <p>Collects ads from several sources at once: Google Jobs, public employment services and remote-job boards.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-diagram-3 fs-2 text-primary me-3"></i>
                                         <h4 class="mb-0">Semantic Matching</h4>
                                     </div>
-                                    <p>Match your CV with job ads, using an <a href="https://www.sbert.net/" target="_blank">SBERT model</a>, and inspired by <a href="https://doi.org/10.4114/intartif.vol27iss74pp117-132" target="_blank">Susan et al. 2024</a>.</p>
+                                    <p>Matches your CV with each job ad using the <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a> <a href="https://www.sbert.net/" target="_blank" rel="noopener noreferrer">SBERT</a> model, inspired by <a href="https://doi.org/10.4114/intartif.vol27iss74pp117-132" target="_blank" rel="noopener noreferrer">Susan et al. 2024</a>.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-list-check fs-2 text-primary me-3"></i>
                                         <h4 class="mb-0">Traditional Matching</h4>
                                     </div>
-                                    <p>Perform keyword and skill matching to ensure no important terms are missed.</p>
+                                    <p>Matches keywords and skills so that no important terms are missed.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-bar-chart-line fs-2 text-primary me-3"></i>
                                         <h4 class="mb-0">Scoring & Ranking</h4>
                                     </div>
-                                    <p>Combine the results into a final score, ranking your best job matches.</p>
+                                    <p>Combines the results into a final score and ranks your best matches first.</p>
                                 </div>
                             </div>
                         </div>
@@ -237,7 +237,7 @@
                                     <h4 class="text-center">Donate</h4>
                                     <p class="text-center">Help with server and API costs</p>
                                     <div class="text-center">
-                                        <a href="https://donorbox.org/help-with-job-catcher-hosting-fees" target="_blank" class="btn btn-outline-primary">Make a Donation</a>
+                                        <a href="https://donorbox.org/help-with-job-catcher-hosting-fees" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Make a Donation</a>
                                     </div>
                                 </div>
                                 <div class="col-md-4 mb-4">
@@ -245,7 +245,7 @@
                                         <i class="bi bi-github fs-1 text-primary"></i>
                                     </div>
                                     <h4 class="text-center">Contribute</h4>
-                                    <p class="text-center">Contribute to the code on GitHub</p>
+                                    <p class="text-center">Improve the code on GitHub</p>
                                     <div class="text-center">
                                         <a href="https://github.com/Woolball/job-catcher" class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer">View on GitHub</a>
                                     </div>
@@ -255,9 +255,9 @@
                                         <i class="bi bi-chat-dots fs-1 text-primary"></i>
                                     </div>
                                     <h4 class="text-center">Feedback</h4>
-                                    <p class="text-center">Provide feedback to help us improve</p>
+                                    <p class="text-center">Tell us how to make it better</p>
                                     <div class="text-center">
-                                        <a href="https://docs.google.com/forms/d/e/1FAIpQLSf7xcKaJIgZsFZIcNHYBI374q3Q3HMZYSSdtvnQ7IqeZRBi6w/viewform?usp=sf_link" target="_blank" class="btn btn-outline-primary">Give Feedback</a>
+                                        <a href="https://docs.google.com/forms/d/e/1FAIpQLSf7xcKaJIgZsFZIcNHYBI374q3Q3HMZYSSdtvnQ7IqeZRBi6w/viewform?usp=sf_link" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Give Feedback</a>
                                     </div>
                                 </div>
                             </div>
@@ -269,19 +269,19 @@
 
             <section id="about" class="section-padding bg-light">
                 <div class="container">
-                    <h2 class="text-center mb-4">Hi there!</h2> <!-- Heading remains centered -->
+                    <h2 class="text-center mb-4">Hi there!</h2>
 
                     <div class="bio-container">
                         <div class="bio-content">
-                            <img src="{{ url_for('static', filename='avatar.png') }}" alt="Avatar" class="avatar-img">
+                            <img src="{{ url_for('static', filename='avatar.png') }}" alt="Photo of Ammar Halabi" class="avatar-img" width="100" height="100">
                             <div class="bio-text">
                                 <p class="lead">
-                                    My name is <a href="https://www.linkedin.com/in/ammarhalabi/">Ammar Halabi</a>. I'm a human-centered researcher, designer and strategist.
+                                    My name is <a href="https://www.linkedin.com/in/ammarhalabi/" target="_blank" rel="noopener noreferrer">Ammar Halabi</a>. I'm a human-centered researcher, designer and strategist.
                                     I experiment with programming and ML, and I'm interested in shortening the distance from design to code.
                                 </p>
                                 <p class="lead">
-                                    I created Job Catcher to save on time and stress as I browsed through loads of irrelevant job ads.
-                                    It is also an opportunity to experience the full product lifecycle, from research and design to development and deployment.
+                                    I created Job Catcher to save time and stress while browsing through loads of irrelevant job ads.
+                                    It is also a chance to experience the full product lifecycle, from research and design to development and deployment.
                                 </p>
                                 <p class="lead">
                                     With a background in Computer Science, AI, HCI, and Sociology, I create tech that's humane and impactful.
@@ -296,18 +296,18 @@
 
         <footer class="py-3 bg-dark text-white">
             <div class="container text-center">
-                <p class="mb-0">&copy; 2024 Job Catcher. Licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" class="text-white">AGPL-3.0 License</a>.</p>
-                <p class="mb-0">You are free to use, modify, and distribute this software under the same license. <a href="https://github.com/Woolball/job-catcher" target="_blank" class="text-white">Source code available on GitHub</a>.</p>
+                <p class="mb-0">&copy; 2024 Job Catcher. Licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="text-white">AGPL-3.0 License</a>.</p>
+                <p class="mb-0">You are free to use, modify and distribute this software under the same license. <a href="https://github.com/Woolball/job-catcher" target="_blank" rel="noopener noreferrer" class="text-white">Source code available on GitHub</a>.</p>
             </div>
         </footer>
 
 
-        <!-- Tips Modal -->
-        <div class="modal fade" id="faqModal" tabindex="-1" aria-labelledby="tipsModalLabel" aria-hidden="true">
+        <!-- FAQ Modal -->
+        <div class="modal fade" id="faqModal" tabindex="-1" aria-labelledby="faqModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header border-0 align-items-start">
-                        <h5 class="modal-title" id="tipsModalLabel">Frequently Asked Questions</h5>
+                        <h5 class="modal-title" id="faqModalLabel">Frequently Asked Questions</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
@@ -322,10 +322,10 @@
                                 <div id="collapseSearchTips" class="accordion-collapse collapse show" aria-labelledby="headingSearchTips" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <ul>
-                                            <li>Broaden your search: Enter several job titles and include variants, also considering seniority <em>(e.g., Project Manager, Senior Project Manager, Program Manager)</em>.</li>
-                                            <li>Don’t worry about getting some irrelevant results; we will filter and rank them for you.</li>
-                                            <li>Upload your CV for semantic matching, which boosts accuracy.</li>
-                                            <li>Add terms that highlight your unique profile <em>(e.g., Agile methodologies, risk management, team leadership)</em>.</li>
+                                            <li>Broaden your search: enter several job titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>.</li>
+                                            <li>Don’t worry about getting some irrelevant results: we filter and rank them for you.</li>
+                                            <li>Upload your CV: it enables semantic matching, which makes the ranking more accurate.</li>
+                                            <li>Add preferred keywords that highlight your unique profile <em>(e.g. Agile methodologies, risk management, team leadership)</em>.</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -340,7 +340,7 @@
                                 </h2>
                                 <div id="collapseSources" class="accordion-collapse collapse" aria-labelledby="headingSources" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Job Catcher uses Google’s job search API to gather listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter, Monster, and more, as well as from company career pages. Most job ads are available on Job Catcher the same day they’re posted online.</p>
+                                        <p>Job Catcher searches several sources at once, depending on your country: Google Jobs, which gathers listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter and Monster, as well as from company career pages; Adzuna; the public employment services of Sweden and Germany; and Jobicy for remote jobs. The same job listed on several sites is shown once, with a link to each site. Most job ads are available on Job Catcher the same day they’re posted online.</p>
                                     </div>
                                 </div>
                             </div>
@@ -349,13 +349,13 @@
                             <div class="accordion-item">
                                 <h2 class="accordion-header" id="headingMultilingual">
                                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMultilingual" aria-expanded="false" aria-controls="collapseMultilingual">
-                                        <i class="bi bi-translate fs-3 me-2 text-primary"></i>Is Job Catcher Multilingual?
+                                        <i class="bi bi-translate fs-3 me-2 text-primary"></i>Is Job Catcher multilingual?
                                     </button>
                                 </h2>
                                 <div id="collapseMultilingual" class="accordion-collapse collapse" aria-labelledby="headingMultilingual" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Yes, Job Catcher allows you to search for jobs and upload your CV in any language. The jobs matched highest will be in the same language of your CV.</p>
-                                        <p>While the semantic matching is optimized for English, the other mechanisms will robustly cover the gap in most cases.</p>
+                                        <p>Yes, you can search for jobs and upload your CV in any language. The best matches will usually be in the same language as your CV.</p>
+                                        <p>The semantic matching works best in English, but in most cases the keyword matching makes up for it in other languages.</p>
                                     </div>
                                 </div>
                             </div>
@@ -376,8 +376,8 @@
                                             <li>Our server logs keep only technical information (e.g., number of search terms, country, errors) for a short time to keep the service running.</li>
                                             <li>Job board icons are loaded from DuckDuckGo's icon service.</li>
                                         </ul>
-                                        <p>Job Catcher is an aggregator service, helping you find the best job matches based on your input. While we curate and provide relevant job listings, we cannot guarantee the quality or validity of every ad, as some may be expired or low quality.</p>
-                                        <p>We appreciate your understanding, and we're committed to optimizing relevance and quality in most cases. This compromise allows providing a free, private, and independent service.</p>
+                                        <p>Job Catcher is an aggregator: it helps you find the best job matches based on your input. While we select and rank relevant job listings, we cannot guarantee the quality or validity of every ad; some may be expired or low quality.</p>
+                                        <p>Thank you for your understanding. We keep working to improve relevance and quality, and this compromise lets us offer a free, private and independent service.</p>
                                     </div>
                                 </div>
                             </div>
