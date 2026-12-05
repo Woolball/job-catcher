@@ -2,14 +2,15 @@
 
 import csv
 import os
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
-import pandas as pd
 from rapidfuzz import process as rf_process
 from rapidfuzz.fuzz import ratio
 
 from config import Config
 
+from .dates import parse_date
 from .text import preprocess_text, tidy_description
 
 _SECOND_LEVEL = {"co", "com", "ac", "gov", "org", "net", "edu"}
@@ -68,36 +69,44 @@ def _merge_groups(titles, companies, threshold=85):
     return groups
 
 
-def process_job_dataframe(jobs_df: pd.DataFrame) -> pd.DataFrame:
-    """Normalise text, merge duplicate ads (keeping every apply link) and drop ads with no usable link."""
-    if jobs_df.empty:
-        return jobs_df
+def _display_name(value):
+    """A title or company name as shown on the page: trimmed, 'Unknown' if missing."""
+    return (value if isinstance(value, str) and value else "Unknown").strip()
 
-    dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True, format="ISO8601")
-    jobs_df["date_posted"] = dates.fillna(pd.Timestamp.now(tz="UTC")).dt.strftime("%b %d")
-    jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
-    jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
-    jobs_df["title"] = jobs_df["display_title"].apply(preprocess_text)
-    # The ad as the visitor reads it; `description` below becomes lowercased text for matching
-    jobs_df["display_description"] = jobs_df["description"].apply(tidy_description)
-    jobs_df["description"] = (
-        jobs_df["title"] + " " + jobs_df["description"].fillna("").apply(preprocess_text)
-    ).str.strip()
-    jobs_df["company"] = jobs_df["display_company"].apply(preprocess_text)
-    jobs_df = jobs_df.reset_index(drop=True)
-    has_source = "source" in jobs_df.columns
+
+def process_jobs(jobs: list[dict]) -> list[dict]:
+    """Normalise text, merge duplicate ads (keeping every apply link) and drop ads with no usable link.
+
+    Returns new dicts; the fetched ones are left untouched (they may sit in the cache).
+    Plain lists and dicts instead of a pandas DataFrame: pandas alone took ~40 MB of the server's memory.
+    """
+    if not jobs:
+        return []
+    now = datetime.now(UTC)
+    cleaned = []
+    for raw in jobs:
+        job = dict(raw)
+        job["date_posted"] = (parse_date(raw.get("date_posted")) or now).strftime("%b %d")
+        job["display_title"] = _display_name(raw.get("title"))
+        job["display_company"] = _display_name(raw.get("company")).title()
+        job["title"] = preprocess_text(job["display_title"])
+        # The ad as the visitor reads it; `description` becomes lowercased text for matching
+        description = raw.get("description")
+        job["display_description"] = tidy_description(description)
+        job["description"] = f"{job['title']} {preprocess_text(description)}".strip()
+        job["company"] = preprocess_text(job["display_company"])
+        cleaned.append(job)
 
     # The same job is often listed on several boards: merge ads with the same company (first word of its
     # name, so "Acme AG" = "Acme") and a near-identical title
-    first_word = jobs_df["display_company"].str.split().str[0].fillna("").apply(preprocess_text)
+    first_words = [preprocess_text(next(iter(job["display_company"].split()), "")) for job in cleaned]
 
-    rows = []
-    for members in _merge_groups(jobs_df["title"].tolist(), first_word.tolist()):
+    merged = []
+    for members in _merge_groups([job["title"] for job in cleaned], first_words):
         options = {}  # cleaned link -> publisher name; one link per publisher, first one wins
         for position in members:
-            for option in (
-                jobs_df.at[position, "apply_options"] if isinstance(jobs_df.at[position, "apply_options"], list) else []
-            ):
+            apply_options = cleaned[position].get("apply_options")
+            for option in apply_options if isinstance(apply_options, list) else []:
                 link = option.get("apply_link")
                 if _is_safe_link(link) and not is_blocked_publisher(link):
                     publisher = option.get("publisher") or extract_domain(link)
@@ -105,16 +114,19 @@ def process_job_dataframe(jobs_df: pd.DataFrame) -> pd.DataFrame:
                         options.setdefault(clean_url(link), publisher)
         if options:
             # Keep the copy with the fullest description; remember every source that listed the job
-            richest = max(members, key=lambda position: len(jobs_df.at[position, "description"]))
-            row = jobs_df.loc[richest].copy()
-            row["apply_options"] = [{"publisher": publisher, "apply_link": link} for link, publisher in options.items()]
-            row["sources"] = sorted({jobs_df.at[position, "source"] for position in members}) if has_source else []
-            rows.append(row)
+            richest = max(members, key=lambda position: len(cleaned[position]["description"]))
+            job = dict(cleaned[richest])
+            job["apply_options"] = [{"publisher": publisher, "apply_link": link} for link, publisher in options.items()]
+            job["sources"] = sorted({cleaned[p]["source"] for p in members if cleaned[p].get("source") is not None})
+            merged.append(job)
+    return merged
 
-    return pd.DataFrame(rows).reset_index(drop=True) if rows else jobs_df.iloc[0:0]
 
-
-def dump_ranked_jobs(ranked_jobs_df: pd.DataFrame, file_path: str) -> None:
+def dump_ranked_jobs(ranked_jobs: list[dict], file_path: str) -> None:
     """Write ranked results to a CSV file (local debugging, see the DUMP_RESULTS setting)."""
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
-    ranked_jobs_df.to_csv(file_path, quoting=csv.QUOTE_NONNUMERIC, escapechar="\\", index=False)
+    columns = list(dict.fromkeys(key for job in ranked_jobs for key in job))
+    with open(file_path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, columns, quoting=csv.QUOTE_NONNUMERIC, escapechar="\\")
+        writer.writeheader()
+        writer.writerows(ranked_jobs)

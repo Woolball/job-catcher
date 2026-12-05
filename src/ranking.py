@@ -1,9 +1,13 @@
 import logging
+import math
+import os
+import re
 import threading
+from collections import Counter
 
 import numpy as np
 import onnxruntime as ort
-from huggingface_hub import hf_hub_download
+from huggingface_hub import constants as hf_constants
 from tokenizers import Tokenizer
 
 from config import Config
@@ -32,11 +36,30 @@ JOB_MAX_TOKENS = 508
 CV_MAX_TOKENS = 1016
 
 
+def model_file(repo, filename):
+    """Local path of a model file, downloaded from Hugging Face only if it isn't on disk yet.
+
+    The download code costs ~16 MB of memory and checks online for updates on every start, so the
+    file already downloaded at build time (render.yaml) is read straight from the local cache.
+    """
+    folder = os.path.join(hf_constants.HF_HUB_CACHE, "models--" + repo.replace("/", "--"))
+    try:
+        with open(os.path.join(folder, "refs", "main")) as ref:
+            path = os.path.join(folder, "snapshots", ref.read().strip(), filename)
+        if os.path.isfile(path):
+            return path
+    except OSError:
+        pass
+    from huggingface_hub import hf_hub_download
+
+    return hf_hub_download(repo, filename)
+
+
 class Embedder:
     """Sentence embeddings (mean pooling, normalised) from an ONNX model and its tokenizer."""
 
     def __init__(self, repo, file, max_seq, cv_prefix="", job_prefix=""):
-        self.tokenizer = Tokenizer.from_file(hf_hub_download(repo, "tokenizer.json"))
+        self.tokenizer = Tokenizer.from_file(model_file(repo, "tokenizer.json"))
         self.tokenizer.no_truncation()
         self.tokenizer.no_padding()
         with_specials = self.tokenizer.encode("a", add_special_tokens=True).ids
@@ -47,7 +70,10 @@ class Embedder:
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1  # small server; requests already run in parallel threads
         options.enable_cpu_mem_arena = False  # give memory back after each batch
-        self.session = ort.InferenceSession(hf_hub_download(repo, file), options, providers=["CPUExecutionProvider"])
+        # Don't pre-plan one memory block per input shape: our batches all differ in length, and the plans
+        # cost ~30 MB more at the peak of a search (same scores, x86 test).
+        options.enable_mem_pattern = False
+        self.session = ort.InferenceSession(model_file(repo, file), options, providers=["CPUExecutionProvider"])
         self.input_names = {i.name for i in self.session.get_inputs()}
         self.dim = self.session.get_outputs()[0].shape[-1]
 
@@ -129,13 +155,14 @@ def contains_term(text, term):
     return f" {term} " in f" {text} "
 
 
-def filter_jobs_by_keywords(jobs_df, required_keywords, exclude_keywords):
+def filter_jobs_by_keywords(jobs, required_keywords, exclude_keywords):
     """Keep jobs containing all required keywords and none of the excluded ones (whole words only)."""
-    if required_keywords:
-        jobs_df = jobs_df[jobs_df["description"].apply(lambda d: all(contains_term(d, k) for k in required_keywords))]
-    if exclude_keywords:
-        jobs_df = jobs_df[~jobs_df["description"].apply(lambda d: any(contains_term(d, k) for k in exclude_keywords))]
-    return jobs_df
+    return [
+        job
+        for job in jobs
+        if all(contains_term(job["description"], k) for k in required_keywords or [])
+        and not any(contains_term(job["description"], k) for k in exclude_keywords or [])
+    ]
 
 
 def calculate_keyword_scores(keywords_list, job_texts):
@@ -145,20 +172,39 @@ def calculate_keyword_scores(keywords_list, job_texts):
     return [sum(contains_term(text, k) for k in keywords_list) / len(keywords_list) for text in job_texts]
 
 
+_TFIDF_WORD = re.compile(r"(?u)\b\w\w+\b")  # words of 2+ letters, as scikit-learn's TfidfVectorizer finds them
+
+
 def calculate_tfidf_scores(cv_text, job_texts):
-    """Cosine similarity between the CV and each job using TF-IDF word weights."""
+    """Cosine similarity between the CV and each job using TF-IDF word weights.
+
+    The same numbers as scikit-learn's TfidfVectorizer(sublinear_tf=True) with cosine similarity, written out
+    here because scikit-learn and SciPy would stay in memory (~65 MB) after the first large search.
+    Word weight in a text = (1 + log(count)) x (1 + log((texts + 1) / (texts with the word + 1))).
+    """
     if not cv_text or not job_texts:
         return [0.0] * len(job_texts)
-    # Imported here: scikit-learn costs ~65 MB of memory and is only needed for very large result sets
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
+    counts = [Counter(_TFIDF_WORD.findall(text.lower())) for text in [cv_text, *job_texts]]
+    texts_with = Counter(word for text_counts in counts for word in text_counts)
+    # Words in more than 80% of the texts say nothing about any of them (needs enough texts to judge)
+    max_texts = 0.8 * len(counts) if len(counts) > 5 else len(counts)
+    idf = {word: math.log((len(counts) + 1) / (n + 1)) + 1 for word, n in sorted(texts_with.items()) if n <= max_texts}
 
-    documents = [cv_text] + job_texts
-    # A new vectorizer per call (thread safety). Dropping words found in >80% of documents
-    # only makes sense with enough documents.
-    max_df = 0.8 if len(documents) > 5 else 1.0
-    tfidf_matrix = TfidfVectorizer(max_df=max_df, sublinear_tf=True).fit_transform(documents)
-    return cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:]).flatten()
+    def weights(text_counts):
+        """Weight per word, in alphabetical order (so equal texts always get exactly equal scores)."""
+        return {word: (1 + math.log(n)) * idf[word] for word, n in sorted(text_counts.items()) if word in idf}
+
+    def norm(vector):
+        return math.sqrt(sum(w * w for w in vector.values()))
+
+    cv_weights = weights(counts[0])
+    cv_norm = norm(cv_weights)
+    scores = []
+    for text_counts in counts[1:]:
+        job_weights = weights(text_counts)
+        dot = sum(w * job_weights[word] for word, w in cv_weights.items() if word in job_weights)
+        scores.append(dot / (cv_norm * norm(job_weights)) if dot else 0.0)
+    return scores
 
 
 def calculate_semantic_scores(cv_text, job_texts):
@@ -171,6 +217,17 @@ def calculate_semantic_scores(cv_text, job_texts):
     return (job_embeddings @ cv_embedding).tolist()
 
 
+def best_first(scores):
+    """Positions of `scores` from highest to lowest.
+
+    Many jobs share a score (similarity is capped at 1, so close matches with the same keyword score tie),
+    and the order of tied jobs moves the evaluation's numbers. This sorts exactly as the earlier pandas code
+    did (NumPy's quicksort on the reversed list), so tied jobs keep the order the ranking was evaluated with.
+    """
+    reversed_order = np.argsort(np.asarray(scores, dtype=float)[::-1], kind="quicksort")
+    return (len(scores) - 1 - reversed_order)[::-1].tolist()
+
+
 def assign_tiers(scores):
     """Tier label per score, from its rank among the scores (ties share the better tier)."""
     scores = np.asarray(scores, dtype=float)
@@ -181,36 +238,44 @@ def assign_tiers(scores):
 
 
 def rank_job_descriptions(
-    jobs_df, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None, max_jobs=150
+    jobs, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None, max_jobs=150
 ):
-    """Score, sort and tier jobs by how well they match the CV and keywords."""
-    if jobs_df.empty or "description" not in jobs_df.columns:
-        logger.warning("Job DataFrame is empty or missing descriptions. Skipping ranking.")
-        return jobs_df
+    """Score, sort and tier jobs (dicts with a `description`) by how well they match the CV and keywords.
+
+    Returns new dicts with the scores and `tier` added, best match first.
+    """
+    if not jobs:
+        return jobs
     if not cv_text:
         logger.warning("CV text is empty. Skipping ranking.")
-        return jobs_df
+        return jobs
 
-    jobs_df = filter_jobs_by_keywords(jobs_df, required_keywords, exclude_keywords).copy()
-    if jobs_df.empty:
-        return jobs_df
+    jobs = [dict(job) for job in filter_jobs_by_keywords(jobs, required_keywords, exclude_keywords)]
+    if not jobs:
+        return jobs
 
-    jobs_df["keyword_score"] = calculate_keyword_scores(preferred_keywords, jobs_df["description"].tolist())
-    if len(jobs_df) > max_jobs:  # cheap word-match pre-selection before the expensive semantic scores
+    keyword_scores = calculate_keyword_scores(preferred_keywords, [job["description"] for job in jobs])
+    for job, score in zip(jobs, keyword_scores, strict=True):
+        job["keyword_score"] = score
+    if len(jobs) > max_jobs:  # cheap word-match pre-selection before the expensive semantic scores
         cv_language = detect_language(cv_text)
-        jobs_df["tfidf_score"] = calculate_tfidf_scores(
-            cv_text, remove_stopwords(jobs_df["description"].tolist(), cv_language)
-        )
-        jobs_df = jobs_df.nlargest(max_jobs, ["keyword_score", "tfidf_score"]).copy()
+        descriptions = remove_stopwords([job["description"] for job in jobs], cv_language)
+        for job, score in zip(jobs, calculate_tfidf_scores(cv_text, descriptions), strict=True):
+            job["tfidf_score"] = score
+        # Best first; jobs with equal scores keep their order (as pandas' nlargest did)
+        jobs = sorted(jobs, key=lambda job: (job["keyword_score"], job["tfidf_score"]), reverse=True)[:max_jobs]
 
     with _ranking_slots:
-        jobs_df["sbert_similarity"] = calculate_semantic_scores(cv_text, jobs_df["description"].tolist())
+        similarities = calculate_semantic_scores(cv_text, [job["description"] for job in jobs])
 
     low, high = SEMANTIC_RANGE
-    semantic = np.clip((jobs_df["sbert_similarity"] - low) / (high - low), 0, 1)
-    keyword = np.clip(jobs_df["keyword_score"], 0, 1)
-    jobs_df["combined_score"] = (keyword + SEMANTIC_WEIGHT * semantic) / (1 + SEMANTIC_WEIGHT)
+    for job, similarity in zip(jobs, similarities, strict=True):
+        job["sbert_similarity"] = similarity
+        semantic = min(max((similarity - low) / (high - low), 0.0), 1.0)
+        keyword = min(max(job["keyword_score"], 0.0), 1.0)
+        job["combined_score"] = (keyword + SEMANTIC_WEIGHT * semantic) / (1 + SEMANTIC_WEIGHT)
 
-    jobs_df = jobs_df.sort_values(by="combined_score", ascending=False)
-    jobs_df["tier"] = assign_tiers(jobs_df["combined_score"])
-    return jobs_df
+    jobs = [jobs[i] for i in best_first([job["combined_score"] for job in jobs])]
+    for job, tier in zip(jobs, assign_tiers([job["combined_score"] for job in jobs]), strict=True):
+        job["tier"] = tier
+    return jobs

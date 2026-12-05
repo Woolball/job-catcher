@@ -18,7 +18,7 @@ from src.explain import matched_terms
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.forms import validate_and_clean_input
-from src.jobs import dump_ranked_jobs, process_job_dataframe
+from src.jobs import dump_ranked_jobs, process_jobs
 from src.monitoring import init_error_reports
 from src.ranking import get_embedder, rank_job_descriptions
 from src.text import excerpt
@@ -116,14 +116,15 @@ def search_jobs():
     )
 
     try:
-        jobs_df = asyncio.run(
+        jobs = asyncio.run(
             fetch_jobs(form_input["search_terms"], form_input["country"], form_input["region"], form_input["interval"])
         )
-        if jobs_df.empty:
+        if not jobs:
             return jsonify({"jobs": [], "message": "No jobs found 😔. Please try different terms or locations."})
 
-        merged = process_job_dataframe(jobs_df.copy())
-        logger.info("Coverage: %s", coverage_summary(jobs_df, merged))
+        merged = process_jobs(jobs)
+        logger.info("Coverage: %s", coverage_summary(jobs, merged))
+        del jobs  # the raw ads aren't needed any more: free them before the memory-hungry ranking
         ranked = rank_job_descriptions(
             merged,
             form_input["cv_text"],
@@ -132,27 +133,30 @@ def search_jobs():
             form_input["exclude_keywords"],
             max_jobs=Config.MAX_JOBS_TO_RANK,
         )
-        if ranked.empty:
+        if not ranked:
             return jsonify({"jobs": [], "message": "No jobs left after applying your exclusions."})
         if Config.DUMP_RESULTS:
             dump_ranked_jobs(ranked, Config.DUMP_FILE_NAME)
 
-        columns = ["display_title", "display_company", "date_posted", "combined_score", "tier", "apply_options"]
-        top = ranked[columns].head(Config.RESULTS_WANTED).copy()
-        top["tier"] = top["tier"].astype(str)
-        top["display_description"] = (
-            ranked["display_description"].head(Config.RESULTS_WANTED).apply(lambda t: excerpt(t, DESCRIPTION_CHARS))
-            if "display_description" in ranked.columns
-            else ""
-        )
-        top["matched_terms"] = matched_terms(form_input["cv_text"], ranked["description"].head(len(top)).tolist())
-        if "sources" in ranked.columns:
-            country = form_input["country"]
-            top["attribution"] = (
-                ranked["sources"].head(Config.RESULTS_WANTED).apply(lambda names: attributions(names, country))
-            )
-        logger.info("Returned %s of %s jobs", len(top), len(ranked))
-        return jsonify({"jobs": top.to_dict(orient="records")})
+        top = ranked[: Config.RESULTS_WANTED]
+        terms = matched_terms(form_input["cv_text"], [job["description"] for job in top])
+        country = form_input["country"]
+        results = [
+            {
+                "display_title": job["display_title"],
+                "display_company": job["display_company"],
+                "date_posted": job["date_posted"],
+                "combined_score": job["combined_score"],
+                "tier": job["tier"],
+                "apply_options": job["apply_options"],
+                "display_description": excerpt(job["display_description"], DESCRIPTION_CHARS),
+                "matched_terms": job_terms,
+                "attribution": attributions(job["sources"], country),
+            }
+            for job, job_terms in zip(top, terms, strict=True)
+        ]
+        logger.info("Returned %s of %s jobs", len(results), len(ranked))
+        return jsonify({"jobs": results})
     except QuotaExceeded:
         logger.error("Daily API budget reached")
         return json_error("Job Catcher has reached its daily search limit. Please try again tomorrow 🙏", 503)

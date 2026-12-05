@@ -1,8 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-import pandas as pd
-
-from src.dates import filter_jobs_by_date, find_relative_date, parse_relative_date
+from src.dates import filter_jobs_by_date, find_relative_date, parse_date, parse_relative_date
 
 
 def test_parse_relative_date():
@@ -30,10 +28,20 @@ def test_find_relative_date():
 
 def test_filter_jobs_by_date_drops_old_and_undated_jobs():
     now = datetime.now(UTC)
-    jobs = pd.DataFrame(
-        {
-            "title": ["new", "old", "undated"],
-            "date_posted": [(now - timedelta(days=2)).isoformat(), (now - timedelta(days=10)).isoformat(), None],
-        }
-    )
-    assert list(filter_jobs_by_date(jobs, 7, "date_posted")["title"]) == ["new"]
+    jobs = [
+        {"title": "new", "date_posted": (now - timedelta(days=2)).isoformat()},
+        {"title": "old", "date_posted": (now - timedelta(days=10)).isoformat()},
+        {"title": "undated", "date_posted": None},
+        {"title": "unreadable", "date_posted": "soon"},
+    ]
+    assert [job["title"] for job in filter_jobs_by_date(jobs, 7)] == ["new"]
+
+
+def test_parse_date_reads_the_formats_sources_send():
+    utc = datetime(2026, 11, 28, 10, 0, tzinfo=UTC)
+    assert parse_date("2026-11-28T10:00:00Z") == utc
+    assert parse_date("2026-11-28T10:00:00") == utc  # no time zone = UTC
+    assert parse_date("2026-11-28 11:00:00+01:00") == utc
+    assert parse_date("Sat, 28 Nov 2026 10:00:00 GMT") == utc
+    assert parse_date("2026-11-28") == datetime(2026, 11, 28, tzinfo=UTC)
+    assert parse_date(None) is None and parse_date("") is None and parse_date("2026-13-45") is None

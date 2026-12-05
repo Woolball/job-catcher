@@ -1,17 +1,17 @@
 """The multi-source layer: parallel sources, caching, failure isolation, merging and coverage stats."""
 
 import asyncio
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
-import pandas as pd
 import pytest
 
 from src import cache
 from src.fetchers import QuotaExceeded, aggregate, job
-from src.jobs import process_job_dataframe
+from src.jobs import process_jobs
 
 COUNTRY = {"name": "Switzerland", "code": "ch"}
-TODAY = pd.Timestamp.now(tz="UTC").isoformat()
+TODAY = datetime.now(UTC).isoformat()
 
 
 @pytest.fixture(autouse=True)
@@ -63,17 +63,13 @@ def test_paid_budget_exhaustion_falls_back_to_free_sources():
 
 
 def test_merge_keeps_fullest_description_every_link_and_every_source():
-    raw = pd.DataFrame(
-        [
-            ad("serpapi", "Data Analyst", "Acme AG", "short", "https://linkedin.com/jobs/1"),
-            ad(
-                "jobtech", "Data Analyst", "Acme", "a much longer and more useful description " * 5, "https://acme.se/1"
-            ),
-            ad("jobicy", "Pastry Chef", "Bakery", "bake"),
-        ]
-    )
-    merged = process_job_dataframe(raw.copy())
-    analyst = merged[merged["display_title"] == "Data Analyst"].iloc[0]
+    raw = [
+        ad("serpapi", "Data Analyst", "Acme AG", "short", "https://linkedin.com/jobs/1"),
+        ad("jobtech", "Data Analyst", "Acme", "a much longer and more useful description " * 5, "https://acme.se/1"),
+        ad("jobicy", "Pastry Chef", "Bakery", "bake"),
+    ]
+    merged = process_jobs(raw)
+    analyst = next(job for job in merged if job["display_title"] == "Data Analyst")
     assert len(merged) == 2
     assert "much longer" in analyst["description"]
     assert {o["apply_link"] for o in analyst["apply_options"]} == {"https://linkedin.com/jobs/1", "https://acme.se/1"}
@@ -85,7 +81,7 @@ def test_merge_keeps_fullest_description_every_link_and_every_source():
 
 
 def test_mixed_date_formats_from_different_sources_all_survive_the_date_filter(monkeypatch):
-    today = pd.Timestamp.now(tz="UTC")
+    today = datetime.now(UTC)
     formats = [
         today.strftime("%Y-%m-%d"),  # Bundesagentur
         today.strftime("%Y-%m-%dT%H:%M:%S"),  # JobTech (no time zone)
@@ -94,18 +90,15 @@ def test_mixed_date_formats_from_different_sources_all_survive_the_date_filter(m
     ]
     jobs = [job(f"s{i}", f"Job {i}", "Co", "", "", d, []) for i, d in enumerate(formats)]
     monkeypatch.setattr(aggregate, "SOURCES", [fake_source("all", jobs)])
-    df = asyncio.run(aggregate.fetch_jobs(["x"], COUNTRY, "", "week"))
-    assert len(df) == 4
+    assert len(asyncio.run(aggregate.fetch_jobs(["x"], COUNTRY, "", "week"))) == 4
 
 
 def test_same_title_at_different_companies_is_not_merged():
-    raw = pd.DataFrame(
-        [
-            ad("jobtech", "Software Engineer", "IKEA IT AB"),
-            ad("jobtech", "Software Engineer", "Saab AB"),
-            ad("serpapi", "Software Engineer (m/f/d)", "IKEA"),
-        ]
-    )
-    merged = process_job_dataframe(raw.copy())
+    raw = [
+        ad("jobtech", "Software Engineer", "IKEA IT AB"),
+        ad("jobtech", "Software Engineer", "Saab AB"),
+        ad("serpapi", "Software Engineer (m/f/d)", "IKEA"),
+    ]
+    merged = process_jobs(raw)
     assert len(merged) == 2  # the two IKEA ads merge; Saab stays separate
-    assert sorted(c.split()[0] for c in merged["display_company"]) == ["Ikea", "Saab"]
+    assert sorted(job["display_company"].split()[0] for job in merged) == ["Ikea", "Saab"]

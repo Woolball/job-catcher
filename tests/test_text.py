@@ -1,4 +1,4 @@
-from src.text import excerpt, html_to_text, preprocess_text, split_terms, tidy_description
+from src.text import detect_language, excerpt, html_to_text, preprocess_text, split_terms, tidy_description
 
 
 def test_preprocess_text_keeps_letters_of_any_script():
@@ -29,3 +29,11 @@ def test_tidy_description_and_excerpt():
     assert excerpt(None, 10) == ""
     cut = excerpt("word " * 400, 1500)
     assert len(cut) <= 1501 and cut.endswith("word…")
+
+
+def test_detect_language_from_stopwords():
+    assert detect_language("we are looking for a data analyst to join our team") == "en"
+    assert detect_language("wir suchen eine pflegefachkraft für unser team in berlin") == "de"
+    assert detect_language("vi söker en erfaren sjuksköterska till vår avdelning") == "sv"
+    assert detect_language("python sql 2024 x") is None  # no stopwords: callers fall back to English
+    assert detect_language("") is None

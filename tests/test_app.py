@@ -1,6 +1,5 @@
 from io import BytesIO
 
-import pandas as pd
 import pytest
 
 import app as app_module
@@ -11,21 +10,22 @@ MALICIOUS = '<img src=x onerror="alert(1)">'
 
 
 def fake_jobs():
-    return pd.DataFrame(
+    return [
         {
-            "title": ["Data Analyst", MALICIOUS],
-            "company": ["Acme", "Evil Corp"],
-            "description": [
-                "Build SQL dashboards in Python.\nReporting to the CFO. " + "More details. " * 200,
-                MALICIOUS,
-            ],
-            "date_posted": [None, None],
-            "apply_options": [
-                [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
-                [{"publisher": "Evil", "apply_link": "https://evil.example/jobs/2"}],
-            ],
-        }
-    )
+            "title": "Data Analyst",
+            "company": "Acme",
+            "description": "Build SQL dashboards in Python.\nReporting to the CFO. " + "More details. " * 200,
+            "date_posted": None,
+            "apply_options": [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
+        },
+        {
+            "title": MALICIOUS,
+            "company": "Evil Corp",
+            "description": MALICIOUS,
+            "date_posted": None,
+            "apply_options": [{"publisher": "Evil", "apply_link": "https://evil.example/jobs/2"}],
+        },
+    ]
 
 
 @pytest.fixture
