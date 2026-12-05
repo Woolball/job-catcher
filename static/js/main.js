@@ -8,8 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchError = document.getElementById('searchError');
     const resultsSection = document.getElementById('resultsSection');
     const searchProgress = document.getElementById('searchProgress');
-    const progressSteps = Array.from(document.querySelectorAll('#progressSteps li'));
-    const rankStep = document.getElementById('rankStep');
     const progressHint = document.getElementById('progressHint');
     const cancelSearchButton = document.getElementById('cancelSearchButton');
     const resultsHeader = document.getElementById('resultsHeader');
@@ -127,40 +125,34 @@ document.addEventListener('DOMContentLoaded', () => {
         resultsHeader.hidden = false;
     }
 
-    // --- Progress feedback while a search runs (10-60 s) ---
-    // The server answers once at the end, so the stages follow the usual timing of a search.
+    // --- While a search runs (10-60 s): the header says so, placeholder cards stand in for the results ---
+    // The server answers once at the end, so there are no real stages to show.
 
-    let stageTimers = [];
+    let slowTimer = null;
     let searchController = null;
 
-    function setStep(active) {
-        progressSteps.forEach((step, i) => {
-            step.classList.toggle('done', i < active);
-            step.classList.toggle('active', i === active);
-            if (i === active) step.setAttribute('aria-current', 'step');
-            else step.removeAttribute('aria-current');
-        });
-    }
-
     function startProgress(hasCv) {
-        rankStep.textContent = hasCv ? 'Matching jobs to your CV' : 'Ranking jobs by your keywords';
-        progressHint.textContent = 'This usually takes 10 to 60 seconds.';
-        setStep(0);
-        stageTimers = [
-            setTimeout(() => setStep(1), 7000),
-            setTimeout(() => setStep(2), 12000),
-            setTimeout(() => { progressHint.textContent = 'Still working: big searches can take up to a minute.'; }, 35000),
-        ];
+        progressHint.textContent = hasCv
+            ? 'Searching several job sources, then ranking every job against your CV. This usually takes under a minute.'
+            : 'Searching several job sources, then ranking every job by your job titles and keywords. This usually takes under a minute.';
+        slowTimer = setTimeout(() => {
+            progressHint.textContent = 'Still working: searches with several job titles take longest.';
+        }, 35000);
         jobResults.replaceChildren();
-        resultsHeader.hidden = true;
+        resultsHeader.classList.add('searching');
+        showHeader('Searching jobs…');
+        editSearchButton.hidden = true;
+        cancelSearchButton.hidden = false;
         searchProgress.hidden = false;
         showResultsArea();
         scrollToCard();
     }
 
     function stopProgress() {
-        stageTimers.forEach(clearTimeout);
-        stageTimers = [];
+        clearTimeout(slowTimer);
+        resultsHeader.classList.remove('searching');
+        editSearchButton.hidden = false;
+        cancelSearchButton.hidden = true;
         searchProgress.hidden = true;
     }
 
@@ -420,6 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cancelSearchButton.addEventListener('click', () => {
         if (searchController) searchController.abort();
+        stopProgress();
         showForm();
         scrollToCard();
     });
@@ -450,6 +443,11 @@ document.addEventListener('DOMContentLoaded', () => {
         refineCount.textContent = filled ? ` · ${filled} set` : '';
     }
     refineInputs.forEach(input => input.addEventListener('input', updateRefineCount));
+    // Once opened, the fields speak for themselves: the "Refine with keywords" line is hidden (CSS),
+    // so move the focus from it to the first field.
+    refine.addEventListener('toggle', () => {
+        if (refine.open) refineInputs[0].focus({ preventScroll: true });
+    });
 
     // --- Navigation ---
 

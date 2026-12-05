@@ -20,11 +20,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The "Why it matched:" label is gone from job cards to save space; the matched words still show as chips (screen readers still announce them as terms from your profile).
 - A tidier results panel, still in place of the search form:
   - The panel is wider on large screens. A header shows the number of jobs and what was searched, with an "Edit search" button that keeps the form filled in. On phones the header stays at the top while scrolling, and the list scrolls with the page instead of inside a box.
-  - While searching, a short checklist shows each step (searching, merging, ranking against your CV) with a Cancel button.
+  - While searching, the header says "Searching jobs…" with a Cancel button, and grey placeholder cards in the shape of job cards hold the space until the results arrive.
   - Job cards: the title links to the ad, the match tag is a coloured badge (its tooltip explains how tags are given), and one line shows company · city · how long ago it was posted ("3 days ago").
   - Jobs are grouped under High match, Mid match, Tiny maybe and Low match headings with counts.
   - At most three apply links show at first, with "+N more" for the rest.
-  - The form counts job titles ("2 of 5"), and the keyword fields fold under "Refine with keywords (optional)".
+  - The form counts job titles ("2 of 5"), and the keyword fields fold under "Refine with keywords (optional)"; that line goes away once they are opened.
 
 ## [1.1.0] - 2026-12-05
 

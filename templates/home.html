@@ -149,7 +149,7 @@
 
                                         <details class="refine mb-3" id="refine">
                                             <summary>Refine with keywords <span class="refine-optional">(optional)</span><span id="refineCount" class="refine-count"></span></summary>
-                                            <h5 class="mb-1 mt-3">Preferred keywords</h5>
+                                            <h5 class="mb-1">Preferred keywords</h5>
                                             <p class="text-muted small mb-2">Boost listings that mention these terms.</p>
                                             <div class="form-floating mb-3">
                                                 <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
@@ -181,16 +181,33 @@
                                             <button type="button" id="editSearchButton" class="btn btn-sm btn-outline-primary edit-search">
                                                 <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit search
                                             </button>
+                                            <button type="button" id="cancelSearchButton" class="btn btn-sm btn-outline-secondary edit-search" hidden>Cancel</button>
                                         </div>
                                         <div id="searchProgress" class="search-progress" hidden>
-                                            <div class="spinner-border search-progress-spinner" aria-hidden="true"></div>
-                                            <ol id="progressSteps" class="progress-steps" aria-live="polite">
-                                                <li>Searching job sources</li>
-                                                <li>Merging duplicate listings</li>
-                                                <li id="rankStep">Matching jobs to your CV</li>
-                                            </ol>
-                                            <p id="progressHint" class="search-progress-hint">This usually takes 10 to 60 seconds.</p>
-                                            <button type="button" id="cancelSearchButton" class="btn btn-outline-secondary btn-sm mt-3">Cancel search</button>
+                                            <p id="progressHint" class="search-progress-hint" aria-live="polite"></p>
+                                            <div class="skeleton-list" aria-hidden="true">
+                                                <div class="skeleton-card">
+                                                    <div class="skeleton-row"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-badge"></span></div>
+                                                    <span class="skeleton-line skeleton-meta"></span>
+                                                    <span class="skeleton-line skeleton-text"></span>
+                                                    <span class="skeleton-line skeleton-text short"></span>
+                                                    <div class="skeleton-links"><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span></div>
+                                                </div>
+                                                <div class="skeleton-card alt">
+                                                    <div class="skeleton-row"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-badge"></span></div>
+                                                    <span class="skeleton-line skeleton-meta"></span>
+                                                    <span class="skeleton-line skeleton-text"></span>
+                                                    <span class="skeleton-line skeleton-text short"></span>
+                                                    <div class="skeleton-links"><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span></div>
+                                                </div>
+                                                <div class="skeleton-card">
+                                                    <div class="skeleton-row"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-badge"></span></div>
+                                                    <span class="skeleton-line skeleton-meta"></span>
+                                                    <span class="skeleton-line skeleton-text"></span>
+                                                    <span class="skeleton-line skeleton-text short"></span>
+                                                    <div class="skeleton-links"><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span><span class="skeleton-line skeleton-pill"></span></div>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div id="jobResults" class="job-results-container"></div>
                                     </div>

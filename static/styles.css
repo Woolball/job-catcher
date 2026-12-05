@@ -635,24 +635,76 @@ main section[id] {
     scroll-margin-top: 90px; /* stay clear of the fixed navbar when scrolled into view */
 }
 
-.search-progress {
-    text-align: center;
-    padding: 2.5rem 1rem;
-}
-
-.search-progress .search-progress-spinner {
-    display: block;
-    margin: 0 auto;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-width: 0.3em;
-    color: #6610f2;
-}
-
 .search-progress-hint {
-    margin: 0;
+    margin: 0 4px 0.75rem;
     font-size: 0.875rem;
     color: #6c757d;
+}
+
+/* Placeholder cards with the shape of a job card, shown while a search runs */
+.skeleton-card {
+    background: #fff;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.skeleton-line {
+    display: block;
+    height: 0.75rem;
+    margin-bottom: 0.6rem;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 37%, #eef0f3 63%);
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.4s ease infinite;
+}
+.skeleton-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.7rem;
+}
+.skeleton-row .skeleton-line { margin: 0; }
+.skeleton-title { width: 55%; height: 1rem; }
+.skeleton-badge { width: 5.5rem; height: 1.3rem; border-radius: 999px; }
+.skeleton-meta { width: 38%; }
+.skeleton-text { width: 100%; }
+.skeleton-text.short { width: 78%; }
+.skeleton-card.alt .skeleton-title { width: 42%; }
+.skeleton-card.alt .skeleton-meta { width: 30%; }
+.skeleton-card.alt .skeleton-text.short { width: 62%; }
+.skeleton-links {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+}
+.skeleton-links .skeleton-line { margin: 0; }
+.skeleton-pill { width: 4.75rem; height: 1.7rem; border-radius: 999px; }
+@keyframes skeleton-shimmer {
+    from { background-position: 100% 50%; }
+    to { background-position: 0 50%; }
+}
+
+/* "Searching jobs…" in the results header, with a small spinning ring */
+.results-header.searching .results-count::before {
+    content: "";
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.5rem;
+    vertical-align: -0.1rem;
+    border: 2px solid #ddd0fc;
+    border-top-color: #6610f2;
+    border-radius: 50%;
+    animation: results-spin 0.8s linear infinite;
+}
+@keyframes results-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-line,
+    .results-header.searching .results-count::before { animation: none; }
 }
 
 /* Inline error message in the search form */
@@ -851,51 +903,6 @@ main section[id] {
     vertical-align: middle;
 }
 
-/* Search progress checklist */
-.progress-steps {
-    display: inline-block;
-    margin: 1.25rem 0 0.75rem;
-    padding: 0;
-    list-style: none;
-    text-align: left;
-}
-.progress-steps li {
-    position: relative;
-    padding: 0.2rem 0 0.2rem 1.75rem;
-    font-size: 1rem;
-    color: #adb5bd;
-}
-.progress-steps li::before {
-    content: "";
-    position: absolute;
-    left: 0.2rem;
-    top: 0.55rem;
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
-    border: 2px solid #ced4da;
-}
-.progress-steps li.active {
-    color: #212529;
-    font-weight: 600;
-}
-.progress-steps li.active::before {
-    border-color: #6610f2;
-    background: radial-gradient(circle, #6610f2 40%, transparent 45%);
-}
-.progress-steps li.done {
-    color: #495057;
-}
-.progress-steps li.done::before {
-    content: "\2713";
-    top: 0.3rem;
-    width: auto;
-    height: auto;
-    border: none;
-    font-weight: 700;
-    color: #2f9e4f;
-}
-
 /* Job title counter under the titles field */
 .title-count {
     min-height: 1.2em;
@@ -926,7 +933,7 @@ main section[id] {
     color: #6610f2;
     transition: transform 0.15s ease;
 }
-.refine[open] summary::before { transform: rotate(90deg); }
+.refine[open] > summary { display: none; } /* once opened, the fields speak for themselves */
 .refine-optional,
 .refine-count {
     font-size: 0.85rem;
