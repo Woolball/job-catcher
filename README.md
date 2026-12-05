@@ -44,7 +44,8 @@ All settings are environment variables (see [`.env.example`](.env.example)); def
 | Variable | Purpose | Default |
 |---|---|---|
 | `SERP_API_KEY` | SerpApi key (required for the default fetcher) | — |
-| `SOURCES` | Job sources to use, comma-separated (see below) | `serpapi,jobtech,bundesagentur,jobicy` |
+| `SOURCES` | Job sources to use, comma-separated (see below) | `serpapi,adzuna,jobtech,bundesagentur,jobicy` |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Free key from [developer.adzuna.com](https://developer.adzuna.com); Adzuna is skipped without it | — |
 | `SERPAPI_DAILY_CALL_LIMIT` | Maximum paid API calls per day | `300` |
 | `REDIS_HOST` / `REDIS_PORT` | Optional Redis for shared cache and rate limits | empty / `6379` |
 | `CACHE_TTL_SECONDS` | How long identical searches are cached | `21600` (6 h) |
@@ -57,6 +58,7 @@ To experiment with the matching logic, see [`src/ranking.py`](src/ranking.py).
 | Source | Covers | Cost |
 |---|---|---|
 | `serpapi` | Google Jobs, most countries | Paid per call (SerpApi plan) |
+| `adzuna` | 19 countries incl. AU, NZ, PL (description snippets; each ad shows an Adzuna credit, as its terms require) | Free key |
 | `jobtech` | Sweden (Arbetsförmedlingen) | Free |
 | `bundesagentur` | Germany (Bundesagentur für Arbeit; unofficial API) | Free |
 | `jobicy` | Remote jobs open to the searched country | Free |

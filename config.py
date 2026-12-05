@@ -46,7 +46,9 @@ class Config:
 
     # --- Job retrieval ---
     # Job sources, in src/fetchers/. Each only runs for the countries it covers; failures are isolated.
-    SOURCES = [s.strip() for s in os.getenv("SOURCES", "serpapi,jobtech,bundesagentur,jobicy").split(",") if s.strip()]
+    SOURCES = [
+        s.strip() for s in os.getenv("SOURCES", "serpapi,adzuna,jobtech,bundesagentur,jobicy").split(",") if s.strip()
+    ]
     SOURCE_TIMEOUT_SECONDS = _int("SOURCE_TIMEOUT_SECONDS", 25)
     HTTP_TIMEOUT_SECONDS = _int("HTTP_TIMEOUT_SECONDS", 20)
 
@@ -54,6 +56,10 @@ class Config:
     SERP_API_KEY = os.getenv("SERP_API_KEY", "")
     # Hard ceiling on paid SerpAPI calls per UTC day, protecting the monthly quota from abuse
     SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 300)
+
+    # Free key from https://developer.adzuna.com (the adzuna source is skipped without it)
+    ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
+    ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "")
 
     # --- Cache & rate limiting (Redis optional; falls back to in-process memory) ---
     REDIS_HOST = os.getenv("REDIS_HOST", "")

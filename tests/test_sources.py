@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from src.fetchers import bundesagentur, http, jobicy, jobtech
+from config import Config
+from src.fetchers import adzuna, bundesagentur, http, jobicy, jobtech
 from src.fetchers.regions import place_includes_country
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -39,6 +40,8 @@ def recorded(monkeypatch):
             return details
         if "jobicy" in url:
             return load("jobicy_search.json")
+        if "api.adzuna.com" in url:
+            return load("adzuna_search.json")
         raise AssertionError(f"unexpected URL {url}")
 
     monkeypatch.setattr(http, "get_json", fake_get_json)
@@ -81,6 +84,34 @@ def test_jobicy_keeps_only_jobs_open_to_the_country(recorded):
     assert len(canada) == 2 and canada[0]["location"].startswith("Remote (")
     assert "<" not in canada[0]["description"]
     assert asyncio.run(jobicy.search(None, "data analyst", SWITZERLAND, "")) == []
+
+
+AUSTRALIA = {"name": "Australia", "code": "au"}
+
+
+def test_adzuna_needs_a_key_and_credits_its_local_site(recorded, monkeypatch):
+    assert not adzuna.supports(AUSTRALIA)  # no key configured
+    monkeypatch.setattr(Config, "ADZUNA_APP_ID", "id")
+    monkeypatch.setattr(Config, "ADZUNA_APP_KEY", "key")
+    assert adzuna.supports(AUSTRALIA) and not adzuna.supports(SWEDEN)
+
+    jobs = asyncio.run(adzuna.search(None, "marketing manager", AUSTRALIA, "Sydney"))
+    check_common_shape(jobs, "adzuna")
+    assert jobs[0]["title"] == "Marketing Manager"  # highlighting tags removed
+    assert "&amp;" not in jobs[0]["description"] and "<strong>" not in jobs[0]["description"]
+    url, params = recorded[0]
+    assert url.endswith("/jobs/au/search/1") and params["where"] == "Sydney" and params["max_days_old"] == 30
+    assert adzuna.attribution(AUSTRALIA) == {"label": "Adzuna", "url": "https://www.adzuna.com.au"}
+
+
+def test_error_messages_never_contain_api_keys():
+    class Boom:
+        def get(self, url, params=None, headers=None):
+            raise __import__("aiohttp").ClientConnectionError(f"{url}?app_key={params['app_key']}")
+
+    with pytest.raises(http.SourceError) as error:
+        asyncio.run(http.get_json(Boom(), "https://api.example/x", params={"app_key": "SECRET"}))
+    assert "SECRET" not in str(error.value)
 
 
 @pytest.mark.parametrize(

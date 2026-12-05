@@ -91,3 +91,13 @@ def coverage_summary(raw_df, merged_df):
         described = int((group["description"].fillna("").str.len() >= 400).sum())
         parts.append(f"{name}={len(group)} (unique {only_here}, described {described})")
     return f"{len(merged_df)} after merging; " + ", ".join(parts)
+
+
+def attributions(sources, country):
+    """Credits some sources require next to each of their ads (e.g. Adzuna's labelled link)."""
+    by_name = {s.NAME: s for s in SOURCES}
+    return [
+        by_name[name].attribution(country)
+        for name in sources or []
+        if name in by_name and hasattr(by_name[name], "attribution")
+    ]

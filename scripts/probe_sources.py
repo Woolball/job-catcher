@@ -39,7 +39,12 @@ MATRIX = [
     ("accountant", "Poland", "pl", "Warsaw"),
 ]
 # One cheap search per free source: the weekly health check
-QUICK = {"jobtech": MATRIX[0], "bundesagentur": MATRIX[3], "jobicy": ("developer", "Canada", "ca", "")}
+QUICK = {
+    "jobtech": MATRIX[0],
+    "bundesagentur": MATRIX[3],
+    "jobicy": ("developer", "Canada", "ca", ""),
+    "adzuna": MATRIX[8],  # only runs where ADZUNA_APP_ID/KEY are set
+}
 
 
 def age_days(iso_date, now):
@@ -88,6 +93,13 @@ def main():
     now = pd.Timestamp.now(tz="UTC")
     if args.quick:
         plan = [(QUICK[s.NAME], [s]) for s in sources if s.NAME in QUICK]
+        skipped = [
+            s.NAME
+            for s in sources
+            if s.NAME in QUICK and not s.supports({"name": QUICK[s.NAME][1], "code": QUICK[s.NAME][2]})
+        ]
+        if skipped:
+            print(f"Skipped (not configured here): {', '.join(skipped)}\n")
     else:
         plan = [(query, sources) for query in MATRIX]
 

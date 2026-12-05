@@ -565,3 +565,21 @@ footer a:hover {
 }
 
 
+
+/* Source credit required on each ad by some job sources (Adzuna: the word "Adzuna", at least 116x23 px) */
+.source-credit {
+    display: inline-block;
+    min-width: 116px;
+    min-height: 23px;
+    margin-top: 0.5rem;
+    padding: 2px 8px;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 19px;
+    text-align: center;
+    color: #3a5ba0;
+    border: 1px solid #c9d3e8;
+    border-radius: 4px;
+    text-decoration: none;
+}
+.source-credit::before { content: "Jobs by "; font-weight: 400; }

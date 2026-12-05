@@ -23,4 +23,5 @@ async def get_json(session, url, params=None, headers=None):
                 raise SourceError(f"HTTP {response.status} from {url}: {body[:200]}")
             return await response.json(content_type=None)
     except (aiohttp.ClientError, ValueError) as e:
-        raise SourceError(f"{url}: {e!r}") from e
+        # Only the error type: aiohttp messages can contain the full URL, including API keys in the query
+        raise SourceError(f"{url}: {type(e).__name__}") from e

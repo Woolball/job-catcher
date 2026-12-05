@@ -1,0 +1,28 @@
+{
+ "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+ "count": 2,
+ "results": [
+  {
+   "__CLASS__": "Adzuna::API::Response::Job",
+   "id": "129698749",
+   "title": " <strong>Marketing</strong> Manager ",
+   "description": "We are looking for a <strong>marketing manager</strong> to lead campaigns across Australia &amp; New Zealand, own the brand calendar, manage agencies and report on performance to the leadership team. You will work closely with sales and product, plan budgets, run events and build the team&hellip;",
+   "created": "2026-12-01T18:07:39Z",
+   "redirect_url": "https://www.adzuna.com.au/jobs/land/ad/129698749?se=x&utm_medium=api&utm_source=test",
+   "company": {"__CLASS__": "Adzuna::API::Response::Company", "display_name": "Example Brands Pty Ltd"},
+   "location": {"__CLASS__": "Adzuna::API::Response::Location", "area": ["Australia", "New South Wales", "Sydney"], "display_name": "Sydney, New South Wales"},
+   "category": {"__CLASS__": "Adzuna::API::Response::Category", "label": "Marketing Jobs", "tag": "pr-advertising-marketing-jobs"},
+   "contract_type": "permanent"
+  },
+  {
+   "__CLASS__": "Adzuna::API::Response::Job",
+   "id": "129698750",
+   "title": "Digital Marketing Manager",
+   "description": "Digital marketing manager for an e-commerce retailer.",
+   "created": "2026-11-28T09:00:00Z",
+   "redirect_url": "https://www.adzuna.com.au/jobs/land/ad/129698750?se=y",
+   "company": {"display_name": "Shop Co"},
+   "location": {"display_name": "Sydney CBD, Sydney"}
+  }
+ ]
+}

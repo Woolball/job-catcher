@@ -136,6 +136,17 @@ document.addEventListener('DOMContentLoaded', () => {
         linksWrapper.append(links);
 
         card.append(top, middle, linksWrapper);
+
+        // Credits some job sources require on each of their ads (e.g. Adzuna: a labelled link to its local site)
+        (job.attribution || []).forEach(credit => {
+            const url = safeUrl(credit.url);
+            if (!url) return;
+            const link = el('a', 'source-credit', credit.label);
+            link.href = url.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            card.append(link);
+        });
         return card;
     }
 

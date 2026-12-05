@@ -9,7 +9,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from src.fetchers import QuotaExceeded
-from src.fetchers.aggregate import SOURCES, coverage_summary, fetch_jobs
+from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.ranking import rank_job_descriptions
 from src.utils import InputError, dump_ranked_jobs, process_job_dataframe, validate_and_clean_input
 
@@ -123,6 +123,11 @@ def search_jobs():
         columns = ["display_title", "display_company", "date_posted", "combined_score", "tier", "apply_options"]
         top = ranked[columns].head(Config.RESULTS_WANTED).copy()
         top["tier"] = top["tier"].astype(str)
+        if "sources" in ranked.columns:
+            country = form_input["country"]
+            top["attribution"] = (
+                ranked["sources"].head(Config.RESULTS_WANTED).apply(lambda names: attributions(names, country))
+            )
         logger.info("Returned %s of %s jobs", len(top), len(ranked))
         return jsonify({"jobs": top.to_dict(orient="records")})
     except QuotaExceeded:
