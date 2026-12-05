@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 import redis
 
@@ -12,8 +13,8 @@ from config import Config
 
 logger = logging.getLogger(__name__)
 
-_redis_client = None
-_memory = {}  # key -> (expires_at, value)
+_redis_client: redis.Redis | None = None
+_memory: dict[str, tuple[float, Any]] = {}  # key -> (expires_at, value)
 _lock = threading.Lock()
 _MAX_MEMORY_KEYS = 500
 
@@ -49,7 +50,7 @@ def _memory_set(key, value, ttl):
         _memory[key] = (time.time() + ttl, value)
 
 
-def get_json(key):
+def get_json(key: str) -> Any:
     client = _client()
     if client:
         try:
@@ -61,7 +62,7 @@ def get_json(key):
     return _memory_get(key)
 
 
-def set_json(key, value, ttl=None):
+def set_json(key: str, value: Any, ttl: int | None = None) -> None:
     ttl = ttl or Config.CACHE_TTL_SECONDS
     client = _client()
     if client:
@@ -73,7 +74,7 @@ def set_json(key, value, ttl=None):
     _memory_set(key, value, ttl)
 
 
-def increment_daily(name, amount=1):
+def increment_daily(name: str, amount: int = 1) -> int:
     """Increment a counter that resets every UTC day; returns the new total."""
     key = f"counter:{name}:{datetime.now(UTC):%Y-%m-%d}"
     client = _client()
@@ -88,15 +89,3 @@ def increment_daily(name, amount=1):
         expires, value = _memory.get(key, (time.time() + 2 * 86400, 0))
         _memory[key] = (expires, value + amount)
         return value + amount
-
-
-def get_daily(name):
-    key = f"counter:{name}:{datetime.now(UTC):%Y-%m-%d}"
-    client = _client()
-    if client:
-        try:
-            return int(client.get(key) or 0)
-        except redis.RedisError:
-            return 0
-    item = _memory.get(key)
-    return item[1] if item else 0
