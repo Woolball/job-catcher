@@ -13,7 +13,7 @@ from config import Config
 from src.explain import matched_terms
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
-from src.ranking import rank_job_descriptions
+from src.ranking import get_embedder, rank_job_descriptions
 from src.utils import InputError, dump_ranked_jobs, excerpt, process_job_dataframe, validate_and_clean_input
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
@@ -25,6 +25,8 @@ DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
 
 Config.validate()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
+get_embedder()  # load the model at startup, not during the first search
+logger.info("Embedding model: %s", Config.EMBEDDING_MODEL)
 
 app = Flask(__name__, template_folder=Config.TEMPLATE_FOLDER, static_folder=Config.STATIC_FOLDER)
 app.config.from_object(Config)
