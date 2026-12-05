@@ -64,6 +64,9 @@ class Config:
     ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
     ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "")
 
+    # Optional error reports to Sentry (src/monitoring.py); off when empty
+    SENTRY_DSN = os.getenv("SENTRY_DSN", "")
+
     # --- Cache & rate limiting (Redis optional; falls back to in-process memory) ---
     REDIS_HOST = os.getenv("REDIS_HOST", "")
     REDIS_PORT = _int("REDIS_PORT", 6379)

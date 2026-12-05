@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Optional error reports to Sentry (`SENTRY_DSN`): the error and where it happened, never CVs, form text, IP addresses or API keys. The privacy FAQ says so.
+
 ### Changed
 
 - Lower memory use, so the site fits Render's 512 MB plan: the AI model reads 4 text pieces at a time instead of 8 (peak memory per search 411 → 265 MB on the test set, same scores and speed), and scikit-learn is loaded only for searches with more than 150 jobs (65 MB less at idle).

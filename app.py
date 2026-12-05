@@ -19,6 +19,7 @@ from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.forms import validate_and_clean_input
 from src.jobs import dump_ranked_jobs, process_job_dataframe
+from src.monitoring import init_error_reports
 from src.ranking import get_embedder, rank_job_descriptions
 from src.text import excerpt
 
@@ -30,6 +31,7 @@ SITE_URL = os.environ.get("SITE_URL", "https://job-catcher.onrender.com").rstrip
 DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
 
 Config.validate()
+init_error_reports()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
 get_embedder()  # load the model at startup, not during the first search
 logger.info("Embedding model: %s", Config.EMBEDDING_MODEL)

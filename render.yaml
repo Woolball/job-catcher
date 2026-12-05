@@ -34,6 +34,8 @@ services:
         sync: false
       - key: ADZUNA_APP_KEY
         sync: false
+      - key: SENTRY_DSN  # optional error reports
+        sync: false
 
   - type: keyvalue
     name: job-catcher-redis

@@ -59,6 +59,7 @@ All settings are environment variables (see [`.env.example`](.env.example)). Def
 | `CACHE_TTL_SECONDS` | How long a source's results for the same search are reused | `43200` (12 h) |
 | `SEARCH_RATE_LIMIT` | Searches allowed per visitor | `10 per minute;60 per day` |
 | `SITE_URL` | Public address used in the canonical link, sharing tags and `/sitemap.xml` | `https://job-catcher.onrender.com` |
+| `SENTRY_DSN` | Optional: send error reports to [Sentry](https://sentry.io) (never CVs, form text, IPs or API keys; see `src/monitoring.py`) | empty (off) |
 | `DUMP_RESULTS` | Write ranked results to `data/dump_search.csv` (local debugging only) | `false` |
 
 ## Tests
