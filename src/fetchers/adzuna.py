@@ -6,7 +6,7 @@ site; `attribution()` provides it and the job card shows it. Descriptions are sn
 
 from config import Config
 
-from ..utils import html_to_text
+from ..text import html_to_text
 from . import http, job
 
 NAME = "adzuna"

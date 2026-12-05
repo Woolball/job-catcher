@@ -11,7 +11,7 @@ import pandas as pd
 from config import Config
 
 from .. import cache
-from ..utils import filter_jobs_by_date
+from ..dates import filter_jobs_by_date
 from . import QuotaExceeded
 
 logger = logging.getLogger(__name__)

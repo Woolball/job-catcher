@@ -26,7 +26,8 @@ import pandas as pd  # noqa: E402
 
 from config import Config  # noqa: E402
 from src import ranking  # noqa: E402
-from src.utils import preprocess_text, process_job_dataframe  # noqa: E402
+from src.jobs import process_job_dataframe  # noqa: E402
+from src.text import preprocess_text  # noqa: E402
 
 DATA = Path(__file__).parent / "data"
 COMPONENTS = ["keyword_score", "sbert_similarity"]

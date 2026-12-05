@@ -1,6 +1,6 @@
 """Remote jobs from Jobicy. Free, no key; listings must credit Jobicy and link to the Jobicy job page."""
 
-from ..utils import html_to_text
+from ..text import html_to_text
 from . import http, job, title_matches
 from .regions import place_includes_country
 

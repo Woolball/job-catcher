@@ -1,0 +1,62 @@
+import pandas as pd
+
+from src.jobs import clean_url, extract_domain, is_blocked_publisher, process_job_dataframe
+
+
+def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
+    jobs = pd.DataFrame(
+        {
+            "title": ["Data Analyst", "Data Analyst", "Chef", "Gardener"],
+            "company": ["Acme AG", "Acme AG", "Bistro", "Greens"],
+            "description": ["SQL dashboards", "SQL dashboards", "Cooking", "Plants"],
+            "date_posted": [None, "", None, None],
+            "apply_options": [
+                [{"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/1?trk=x"}],
+                [
+                    {"publisher": "Indeed", "apply_link": "https://ch.indeed.com/viewjob?jk=1&from=x"},
+                    {"publisher": "Bad", "apply_link": "javascript:alert(1)"},
+                    {"publisher": "Broken", "apply_link": None},
+                ],
+                [{"publisher": "Jooble", "apply_link": "https://jooble.org/job/2"}],
+                [{"publisher": "Greens", "apply_link": "https://greens.example/careers/3"}],
+            ],
+        }
+    )
+    out = process_job_dataframe(jobs)
+    assert list(out["display_title"]) == ["Data Analyst", "Gardener"]  # duplicate merged, Jooble-only job dropped
+    links = {o["apply_link"] for o in out.iloc[0]["apply_options"]}
+    assert links == {"https://linkedin.com/jobs/1", "https://ch.indeed.com/viewjob?jk=1"}
+    assert out.iloc[0]["description"].startswith("data analyst")
+
+
+def test_process_job_dataframe_keeps_readable_description():
+    jobs = pd.DataFrame(
+        {
+            "title": ["Data Analyst", "Chef"],
+            "company": ["Acme", "Bistro"],
+            "description": ["We use SQL & Python.\n\n\n\n  Apply   today!  ", None],
+            "date_posted": [None, None],
+            "apply_options": [
+                [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
+                [{"publisher": "Bistro", "apply_link": "https://bistro.example/jobs/2"}],
+            ],
+        }
+    )
+    out = process_job_dataframe(jobs)
+    assert out.iloc[0]["display_description"] == "We use SQL & Python.\n\nApply today!"
+    assert out.iloc[0]["description"] == "data analyst we use sql python apply today"
+    assert out.iloc[1]["display_description"] == ""
+
+
+def test_clean_url_keeps_job_ids_and_drops_tracking():
+    assert clean_url("https://boards.greenhouse.io/acme/jobs?gh_jid=123&utm_source=google") == (
+        "https://boards.greenhouse.io/acme/jobs?gh_jid=123"
+    )
+    assert clean_url("https://ch.linkedin.com/jobs/view/1?trk=abc#top") == "https://linkedin.com/jobs/view/1"
+
+
+def test_publisher_helpers():
+    assert extract_domain("https://www.jobs.co.uk/x") == "Jobs"
+    assert extract_domain("https://careers.acme.com/x") == "Acme"
+    assert is_blocked_publisher("https://ch.jooble.org/job/1")
+    assert not is_blocked_publisher("https://lottery.example/jobs/1")  # 'otta' is blocked, but only as a whole label

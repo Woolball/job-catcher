@@ -8,7 +8,7 @@ say more about a particular job than words every result shares (often the job ti
 import math
 from itertools import pairwise
 
-from .utils import detect_language, remove_stopwords
+from .text import detect_language, remove_stopwords
 
 MAX_TERMS = 5
 MIN_WORD_LENGTH = 3  # for a word on its own; inside a phrase two letters are enough ("ux design")

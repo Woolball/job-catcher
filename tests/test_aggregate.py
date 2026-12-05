@@ -8,7 +8,7 @@ import pytest
 
 from src import cache
 from src.fetchers import QuotaExceeded, aggregate, job
-from src.utils import process_job_dataframe
+from src.jobs import process_job_dataframe
 
 COUNTRY = {"name": "Switzerland", "code": "ch"}
 TODAY = pd.Timestamp.now(tz="UTC").isoformat()

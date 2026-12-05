@@ -10,11 +10,14 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
+from src.errors import InputError
 from src.explain import matched_terms
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
+from src.forms import validate_and_clean_input
+from src.jobs import dump_ranked_jobs, process_job_dataframe
 from src.ranking import rank_job_descriptions
-from src.utils import InputError, dump_ranked_jobs, excerpt, process_job_dataframe, validate_and_clean_input
+from src.text import excerpt
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
 logger = logging.getLogger(__name__)
