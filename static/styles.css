@@ -1,660 +1,397 @@
-.bg-gradient-purple {
-    background: linear-gradient(to right, #6f42c1, #6610f2);
+/* Job Catcher styles, on top of Bootstrap 5.3.
+   1. Design values: every colour, size, corner, shadow and timing used below. Change them here, not further down.
+   2. Bootstrap pointed at those values, so its buttons, links, focus rings and accordion follow the brand.
+   3. Page parts, top to bottom. */
+
+/* 1. Design values ---------------------------------------------------------------------------------------------- */
+:root {
+    /* Brand */
+    --jc-purple: #6610f2;
+    --jc-purple-rgb: 102, 16, 242;
+    --jc-purple-dark: #520dc2; /* hover, pressed, text on light purple */
+    --jc-purple-soft: #f1eafe; /* light purple fills */
+    --jc-purple-line: #e0d2fb; /* light purple borders */
+    --jc-gradient: linear-gradient(to right, #6f42c1, var(--jc-purple));
+
+    /* Neutrals (Bootstrap's grey scale) */
+    --jc-text: #212529;
+    --jc-text-2: #495057;
+    --jc-muted: #6c757d;
+    --jc-faint: #adb5bd;
+    --jc-border: #ced4da;
+    --jc-line: #e9ecef;
+    --jc-fill: #f1f3f5;
+    --jc-surface-alt: #f8f9fa;
+    --jc-surface: #fff;
+    --jc-danger: #b02a37;
+
+    /* Match tags: text and fill pass WCAG AA together; dots in the group headings */
+    --jc-tier-high: #1b6e30;
+    --jc-tier-high-bg: #e3f4e8;
+    --jc-tier-high-dot: #2f9e4f;
+    --jc-tier-mid: #0a53be;
+    --jc-tier-mid-bg: #e5efff;
+    --jc-tier-mid-dot: #3d7fe6;
+    --jc-tier-low: #8f4a00;
+    --jc-tier-low-bg: #fff1de;
+    --jc-tier-low-dot: #f08c00;
+
+    /* Type scale (page headings keep Bootstrap's sizes, which grow with the screen) */
+    --jc-text-xs: 0.75rem;
+    --jc-text-sm: 0.875rem;
+    --jc-text-md: 1rem;
+    --jc-text-lg: 1.125rem;
+    --jc-text-xl: 1.25rem;
+
+    /* Corners and shadows */
+    --jc-radius-sm: 8px; /* fields, buttons, alerts */
+    --jc-radius-md: 12px; /* cards, panels, dialogs */
+    --jc-radius-pill: 999px; /* tags and chips */
+    --jc-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08); /* resting cards, white navbar */
+    --jc-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12); /* the search panel, dialogs, hovered cards */
+
+    /* Motion */
+    --jc-fast: 150ms ease;
+    --jc-base: 250ms ease;
+
+    /* 2. Bootstrap, pointed at the values above */
+    --bs-primary: var(--jc-purple);
+    --bs-primary-rgb: var(--jc-purple-rgb);
+    --bs-link-color: var(--jc-purple);
+    --bs-link-color-rgb: var(--jc-purple-rgb);
+    --bs-link-hover-color: var(--jc-purple-dark);
+    --bs-link-hover-color-rgb: 82, 13, 194;
+    --bs-focus-ring-color: rgba(var(--jc-purple-rgb), 0.25);
+    --bs-border-radius: var(--jc-radius-sm);
+    --bs-border-radius-sm: var(--jc-radius-sm);
+    --bs-border-radius-lg: var(--jc-radius-md);
+    --bs-border-radius-pill: var(--jc-radius-pill);
 }
 
-#hero-left {
-    padding-right: calc(var(--bs-gutter-x) * 3);
+/* Buttons: one corner size; small, regular and large (the search button) */
+.btn {
+    --bs-btn-font-weight: 600;
+    --bs-btn-focus-shadow-rgb: var(--jc-purple-rgb);
+}
+.btn-lg {
+    --bs-btn-padding-y: 0.875rem;
+    --bs-btn-padding-x: 1.25rem;
+    --bs-btn-font-size: var(--jc-text-lg);
+}
+.btn-primary {
+    --bs-btn-bg: var(--jc-purple);
+    --bs-btn-border-color: var(--jc-purple);
+    --bs-btn-hover-bg: var(--jc-purple-dark);
+    --bs-btn-hover-border-color: var(--jc-purple-dark);
+    --bs-btn-active-bg: var(--jc-purple-dark);
+    --bs-btn-active-border-color: var(--jc-purple-dark);
+    --bs-btn-disabled-bg: var(--jc-purple);
+    --bs-btn-disabled-border-color: var(--jc-purple);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--jc-purple);
+    --bs-btn-border-color: var(--jc-purple);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--jc-purple);
+    --bs-btn-hover-border-color: var(--jc-purple);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--jc-purple-dark);
+    --bs-btn-active-border-color: var(--jc-purple-dark);
+    --bs-btn-disabled-color: var(--jc-purple);
+    --bs-btn-disabled-border-color: var(--jc-purple);
+}
+.btn-outline-secondary {
+    --bs-btn-color: var(--jc-text-2);
+    --bs-btn-border-color: var(--jc-border);
+    --bs-btn-hover-color: var(--jc-text);
+    --bs-btn-hover-bg: var(--jc-fill);
+    --bs-btn-hover-border-color: var(--jc-border);
+    --bs-btn-active-color: var(--jc-text);
+    --bs-btn-active-bg: var(--jc-line);
+    --bs-btn-active-border-color: var(--jc-border);
+    --bs-btn-focus-shadow-rgb: 108, 117, 125;
+}
+.btn-close {
+    --bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
 }
 
-.hero-section {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    padding: 80px 0;
-
-    background: linear-gradient(to right, #6f42c1, #6610f2);
-    width: 100%; /* Ensure full width on mobile */
-    overflow-x: clip; /* no horizontal overflow; unlike "hidden", lets the results header stick on phones */
-}
-
-.banner-tag {
-    display: inline-block;
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    padding: 5px 10px;
-    font-size: calc(0.55rem + 0.30vw);
-    font-weight: 500;
-    border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 1.5rem !important;
-}
-
-.mb-5 {
-    margin-bottom: calc(1rem + 1vw) !important;
-}
-
+/* Fields: white, a plain border and the brand focus ring */
 .form-control,
 .form-select {
-    border-radius: 5px;
-    background-color: #fafafa;
-    box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.1);
-    margin-bottom: 20px;
-    padding: 12px;
-    height: 55px;
-    font-size: 1.1rem;
-    background-position: right 0.5rem top 0.6rem; /* Adjust position of carret */
-
+    font-size: var(--jc-text-md);
+    background-color: var(--jc-surface); /* white: Bootstrap paints a floating label's backdrop white */
+    border-color: var(--jc-border);
 }
-
-textarea.form-control {
-    height: 150px;
-    padding: 15px;
-    margin-bottom: 20px;
+.form-control:focus,
+.form-select:focus {
+    border-color: rgba(var(--jc-purple-rgb), 0.5);
+    box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
 }
-
 .form-control::placeholder {
-    color: #6c757d;
+    color: var(--jc-muted);
     opacity: 1;
 }
-
 .form-control:focus::placeholder {
     opacity: 0.5;
 }
-
-.section-padding {
-    padding: calc(6vw) calc(3vw) calc(6vw) calc(3vw);
-}
-
-.card {
-    padding: 30px;
-    background-color: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.row.g-3 {
-    gap: 20px;
-}
-
-.btn-primary,
-.btn-secondary {
-    border-radius: 8px;
-    padding: 15px 20px;
-    font-size: 1.2rem;
-}
-
-.btn-primary {
-    background-color: #6610f2;
-    border: none;
-}
-
-.btn-primary:hover {
-    background-color: rgb(55, 48, 163);
-}
-
-.spinner-border {
-    width: 1rem;
-    height: 1rem;
-}
-
-/* Form and Input Styling */
-.form-floating label {
-    color: #757575;
-}
-
-.form-floating label {
-    white-space: normal; /* Allow label text to wrap */
-    overflow-wrap: break-word; /* Ensure long words wrap properly */
-    font-size: 1rem; /* Adjust font size for readability */
-    padding-top: 1rem; /* Adjust padding to prevent overlap with the input field */
-}
-
-
-.form-floating .form-control {
-    border-radius: 5px;
-    background-color: #fafafa;
-    box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.1);
-}
-
-.info-icon {
-    cursor: help;
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #6c757d;
-    opacity: 0.6;
-    transition: opacity 0.3s ease;
-}
-
-.info-icon:hover {
-    opacity: 1;
-}
-
-.navbar {
-    transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.navbar a,
-.navbar .navbar-brand svg {
-    color: white !important;
-    transition: color 0.3s ease;
-}
-
-.navbar a:hover {
-    color: white;
-    text-decoration: none;
-}
-
-.navbar.scrolled {
-    color: black !important;
-    background-color: rgba(255, 255, 255, 0.9) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.navbar.scrolled a,
-.navbar.scrolled .navbar-brand svg {
-    color: #212529 !important;
-}
-
-/* Fix hamburger menu button lines color */
-.navbar-toggler-icon {
-    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%28255, 255, 255, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-}
-
-.navbar-toggler {
-    border-color: rgba(255, 255, 255, 0.6);
-}
-
-/* Once the page is scrolled the navbar turns white: switch the hamburger to dark lines */
-.navbar.scrolled .navbar-toggler {
-    border-color: rgba(33, 37, 41, 0.3);
-}
-
-.navbar.scrolled .navbar-toggler-icon {
-    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%2833, 37, 41, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-}
-
-.job-card {
-    background-color: #fff;
-    border: none;
-    border-radius: 12px;
-    margin-bottom: 12px;
-    padding: 16px 18px;
-    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
-    transition: box-shadow 0.3s ease, transform 0.3s ease;
-    text-decoration: none;
-    color: inherit;
-}
-
-.job-card:hover {
-    box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.2);
-    transform: translateY(-2px);
-}
-
-.job-card h5 {
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-}
-
-/* Match tiers: badges on the cards, dots in the group headings (text colours pass WCAG AA on their backgrounds) */
-.tier-badge.tier-high { background: #e3f4e8; color: #1b6e30; }
-.tier-badge.tier-moderate { background: #e5efff; color: #0a53be; }
-.tier-badge.tier-low { background: #fff1de; color: #8f4a00; }
-.tier-badge.tier-irrelevant { background: #eef0f2; color: #495057; }
-.tier-dot.tier-high { background: #2f9e4f; }
-.tier-dot.tier-moderate { background: #3d7fe6; }
-.tier-dot.tier-low { background: #f08c00; }
-.tier-dot.tier-irrelevant { background: #adb5bd; }
-
-.job-card p {
-    font-size: 1rem;
-    color: #555;
-}
-
-.job-results-container {
-    padding: 4px;
-}
-
-/* On wide screens the results scroll inside the panel, under its header; on phones the panel grows with them
-   and the page scrolls, as a box scrolling inside a scrolling page is awkward on a touch screen */
-@media (min-width: 992px) {
-    .job-results-container {
-        max-height: max(320px, calc(100vh - 300px));
-        overflow-y: auto;
-    }
-}
-
-.job-card .btn {
-    border: none; /* Remove border */
-    box-shadow: none; /* Remove button shadow */
-    padding: 0; /* Optional: Reduce padding for cleaner look */
-    text-decoration: underline; /* Optional: Makes it look more like a link */
-    color: #007bff; /* Bootstrap's primary link color */
-}
-
-.job-card .btn:hover {
-    text-decoration: none; /* Optional: Removes underline on hover */
-    color: #ffffff; /* White text on hover */
-
-}
-
-footer {
-    border-top: 1px solid #e9ecef;
-    padding: 16px 0;
-    text-align: center;
-}
-
-footer p, footer a {
-    font-size: 0.75rem;
-    color: #adb5bd; /* Lighter than #6c757d */
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-
-footer a:hover {
-    color: #f8f9fa; /* Slightly brighter hover effect */
-    text-decoration: underline;
-}
-
-@media (max-width: 991.98px) {
-    .hero-text {
-        padding: 2rem;
-    }
-    .navbar {
-        padding: 16px;
-    }
-}
-
-/* Fix nav menu background and text color */
-@media (max-width: 991.98px) {
-    #hero-left {
-        padding-right: 1rem; /* Removes the value and reverts to parent or default */
-    }
-    .navbar-collapse {
-        background-color: white; /* Set background color to white on mobile */
-        box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1); /* Add subtle shadow */
-        border-radius: 5px;
-        padding: 1rem;
-    }
-    .navbar .navbar-collapse .nav-link {
-        color: #212529 !important; /* dark text on the white menu panel */
-        padding: 0.6rem 0.25rem;
-    }
-    .navbar .navbar-collapse .nav-link:hover,
-    .navbar .navbar-collapse .nav-link:focus-visible {
-        color: #6610f2 !important; /* Purple on hover */
-    }
-}
-
-
-@media (max-width: 575.98px) {
-    .form-floating label {
-        font-size: 0.7rem; /* Smaller font size for labels */
-        line-height: 1; /* Adjust line height for better spacing */
-
-    }
-    .form-control,
-    .form-select {
-        height: auto; /* Allow input fields to adjust height */
-        font-size: 1rem; /* Slightly smaller font size */
-    }
-    /* Give the job cards the room on phones */
-    #search.card {
-        padding: 10px;
-    }
-    .job-card {
-        padding: 16px;
-    }
-}
-
-
-.job-results-container::-webkit-scrollbar {
-    width: 8px;
-}
-
-.job-results-container::-webkit-scrollbar-track {
-    border-radius: 10px;
-}
-
-.job-results-container::-webkit-scrollbar-thumb {
-    border-radius: 10px;
-    border: 2px solid #f1f1f1;
-}
-
-.job-results-container {
-    scrollbar-width: thin;
-}
-
-@supports (-ms-overflow-style: none) {
-    .job-results-container {
-        -ms-overflow-style: none;
-    }
-}
-
-/* Update styles for the new headings and subtitles */
-#jobSearchForm h6 {
-    color: #6c757d;
-    font-weight: 600;
-    margin-top: 1rem;
-}
-
-#jobSearchForm p.text-muted.small {
-    font-size: 0.875rem;
-    margin-bottom: 1rem;
-}
-
-/* Style for the horizontal divider */
-#jobSearchForm hr {
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-/* Adjust spacing for form elements */
-#jobSearchForm .form-floating {
-    margin-bottom: 1rem;
-}
-
-
-
-.row, .row>*{
-    margin-top: 0;
-}
-
-.row{
-    margin-bottom:0 !important;
-}
-
-    .file-upload-label {
-        color: #6c757d;
-        padding: 0 12px;
-        border-right: 1px solid #ced4da;
-        cursor: pointer;
-        height: 100%;
-        display: flex;
-        align-items: center;
-    }
-
-    .file-upload-text {
-        padding-left: 10px;
-        color: #6c757d;
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .file-upload-input {
-        display: none;
-    }
-
-/* Modal Styles */
-.modal-content {
-    border: none;
-    border-radius: 15px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    padding: 1rem;
-}
-
-.modal-header, .modal-footer {
-    background-color: #fff;
-    border: none;
-}
-
-.modal-title {
-    color: #6610f2;
-    font-weight: 600;
-}
-
-/* Accordion Styles */
-.accordion-item {
-    border: none;
-    margin-bottom: 1rem;
-}
-
-.accordion-button {
-    background-color: #f8f9fa;
-    color: #6610f2;
-    font-weight: 600;
-    border-radius: 10px !important;
-    box-shadow: none !important;
-    display: flex;
-    align-items: center; /* Align icons with text */
-}
-
-.accordion-button:not(.collapsed) {
-    background-color: #6610f2;
-    color: #fff;
-}
-
-.accordion-button .bi {
-    margin-right: 0.5rem; /* Add some spacing between icon and text */
-}
-
-/* Icon and caret when collapsed (closed) */
-.accordion-button.collapsed .bi,
-.accordion-button.collapsed::after {
-    color: #6610f2 !important; /* Purplish color when collapsed */
-}
-
-/* Icon and caret when expanded (open) */
-.accordion-button:not(.collapsed) .bi,
-.accordion-button:not(.collapsed)::after {
-    color: #fff !important; /* White color when expanded */
-}
-
-.accordion-button:focus {
-    box-shadow: none;
-}
-
-.accordion-body {
-    background-color: #fff;
-    border-radius: 0 0 10px 10px;
-}
-
-/* Button Styles */
-.btn-secondary {
-    background-color: #6610f2;
-    border: none;
-    padding: 0.5rem 1.5rem;
-    font-weight: 500;
-    transition: all 0.3s ease;
-}
-
-.btn-secondary:hover {
-    background-color: #520dc2;
-    transform: translateY(-2px);
-}
-
-/* Fade animation for modal */
-.modal.fade .modal-dialog {
-    transition: transform 0.1s ease-out;
-    transform: scale(0.9);
-}
-
-.modal.show .modal-dialog {
-    transform: scale(1);
-}
-
-/* Add these styles to your existing CSS */
-.card-body > .d-flex {
-    margin-bottom: 0.5rem !important; /* Adjust this value to match the original spacing */
-}
-
-.btn-link {
-    color: #6610f2;
-    font-size: 0.9rem; /* Adjust the font size to match your design */
-}
-
-.btn-link:hover {
-    color: #520dc2;
-}
-
-#heroHeading {
-    margin-top: 3rem !important;
-}
-
-
-.list-unstyled li::before {
-  content: "-";
-  font-size: 1.25rem;
-  margin-right: 10px;
-}
-
-.list-unstyled {
-    font-size: calc(1rem + 0.2vw);
-}
-
-#heroHeading {
-    display: flex;
-    align-items: center;
+.form-floating > label {
+    color: var(--jc-muted);
+    font-size: var(--jc-text-md);
+    white-space: normal; /* long labels wrap instead of running under the field's edge */
+    overflow-wrap: break-word;
 }
 
-.hero-icon {
-    height: 0.8em; /* Match the font size of the heading */
-    margin-left: 0.25em; /* Space between the icon and the text */
-    vertical-align: middle;
-    filter: brightness(0) invert(1); /* Makes the icon white */
+/* Keyboard focus on our own controls (Bootstrap's buttons and fields have their focus ring) */
+:focus-visible {
+    outline: 2px solid var(--jc-purple);
+    outline-offset: 2px;
 }
 
-/* Base font size for the form */
-#jobSearchForm {
-    font-size: calc(0.9rem + 0.5vw); /* Adjust based on form width */
-}
-
-/* Floating labels should resize based on form width */
-.form-floating label {
-    font-size: calc(0.95rem); /* Adjusted for form width */
-    line-height: 1;
-    padding-top: 1rem;
-}
-
-/* Input fields resize based on form width */
-.form-control,
-.form-select {
-    font-size: calc(1rem); /* Dynamic based on form width */
-}
-
-
-/* Increase font sizes for larger form widths */
-@media (min-width: 1200px) {
-    #jobSearchForm {
-        font-size: 1.2rem; /* Set larger font size for larger form widths */
-    }
-
-    .form-floating label {
-        font-size: 1rem; /* Increase label text size */
-    }
-
-    .form-control,
-    .form-select {
-        font-size: 1.1rem; /* Increase input text size */
-    }
-}
+/* 3. Page parts ------------------------------------------------------------------------------------------------- */
 
 .lead {
-    font-size: calc(1rem + 0.3vw);
-}
-
-
-.avatar-img {
-    position: absolute;
-    left: -150px; /* Move the avatar to the left of the centered bio text */
-    width: 100px; /* Adjust the size of the avatar image */
-    height: auto;
-    border-radius: 50%; /* Makes the avatar circular */
-}
-
-#about .bio-container {
-    display: flex;
-    justify-content: center; /* Center the entire bio-content horizontally */
-}
-
-.bio-content {
-    position: relative;
-    display: inline-block; /* Inline-block allows text to be centered independently */
-    display: flex;
-    align-items: flex-start; /* Align avatar to the top-left of the bio text */
-    max-width: 600px; /* Set a max width for the content block */
-    margin: 0 auto; /* Center the bio-content within the container */
-}
-
-#about p {
-    font-size: 1.1rem;
-    line-height: 1.6;
-    text-align: left; /* Left-aligns the paragraph text */
-}
-
-/* Narrow screens have no room for the avatar beside the text: show it above, centred */
-@media (max-width: 991.98px) {
-    .bio-content {
-        flex-direction: column;
-        align-items: center;
-    }
-    .avatar-img {
-        position: static;
-        margin-bottom: 1.25rem;
-    }
+    font-size: var(--jc-text-lg);
 }
 
 /* Sections reached from the menu shouldn't start under the fixed navbar */
 main section[id] {
     scroll-margin-top: 70px;
 }
+.section-padding {
+    padding: 6vw 3vw;
+}
+.section-heading-icon {
+    color: var(--jc-purple);
+}
 
+/* Navbar: white text on the purple hero; white bar with dark text once the page scrolls */
+.navbar {
+    --bs-navbar-color: #fff;
+    --bs-navbar-hover-color: rgba(255, 255, 255, 0.85);
+    --bs-navbar-active-color: #fff;
+    --bs-navbar-brand-color: #fff;
+    --bs-navbar-brand-hover-color: #fff;
+    --bs-navbar-toggler-border-color: rgba(255, 255, 255, 0.6);
+    --bs-navbar-toggler-icon-bg: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%28255, 255, 255, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+    transition: background-color var(--jc-base), box-shadow var(--jc-base);
+}
+.navbar.scrolled {
+    --bs-navbar-color: var(--jc-text);
+    --bs-navbar-hover-color: var(--jc-purple);
+    --bs-navbar-active-color: var(--jc-text);
+    --bs-navbar-brand-color: var(--jc-text);
+    --bs-navbar-brand-hover-color: var(--jc-text);
+    --bs-navbar-toggler-border-color: rgba(33, 37, 41, 0.3);
+    --bs-navbar-toggler-icon-bg: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%2833, 37, 41, 1%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow: var(--jc-shadow-sm);
+}
+.navbar .nav-link,
+.navbar-brand {
+    transition: color var(--jc-base);
+}
+@media (max-width: 991.98px) {
+    .navbar {
+        padding: 16px;
+    }
+    /* The opened menu is a white panel: dark links, purple on hover */
+    .navbar-collapse {
+        --bs-navbar-color: var(--jc-text);
+        --bs-navbar-hover-color: var(--jc-purple);
+        --bs-navbar-active-color: var(--jc-text);
+        background-color: var(--jc-surface);
+        box-shadow: var(--jc-shadow-sm);
+        border-radius: var(--jc-radius-sm);
+        padding: 1rem;
+    }
+    .navbar-collapse .nav-link {
+        padding: 0.6rem 0.25rem;
+    }
+}
 
-
-/* Source credit required on each ad by some job sources (Adzuna: the word "Adzuna", at least 116x23 px) */
-.source-credit {
+/* Hero */
+.hero-section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    background: var(--jc-gradient);
+    overflow-x: clip; /* no horizontal overflow; unlike "hidden", lets the results header stick on phones */
+}
+#hero-left {
+    padding-right: calc(var(--bs-gutter-x) * 3);
+}
+#heroHeading {
+    margin-top: 3rem;
+}
+.hero-points {
+    font-size: var(--jc-text-lg);
+}
+.hero-points li::before {
+    content: "-";
+    margin-right: 10px;
+}
+.banner-tag {
     display: inline-block;
-    min-width: 116px;
-    min-height: 23px;
-    margin-top: 0.5rem;
-    padding: 2px 8px;
-    font-weight: 700;
-    font-size: 15px;
-    line-height: 19px;
-    text-align: center;
-    color: #3a5ba0;
-    border: 1px solid #c9d3e8;
-    border-radius: 4px;
-    text-decoration: none;
+    padding: 5px 10px;
+    font-size: var(--jc-text-xs);
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: var(--jc-radius-pill);
 }
-.source-credit::before { content: "Jobs by "; font-weight: 400; }
-
-/* An apply link that also serves as the source's required credit (Adzuna: at least 116x23 px) */
-.credit-link {
-    min-width: 116px;
-    min-height: 23px;
-    text-align: left;
+@media (max-width: 991.98px) {
+    #hero-left {
+        padding-right: 1rem;
+    }
 }
 
-/* Search progress, shown in the results area while a search runs */
+/* Search panel and form */
 #search {
+    padding: 30px;
+    border: none;
+    border-radius: var(--jc-radius-md);
+    box-shadow: var(--jc-shadow-md);
     scroll-margin-top: 90px; /* stay clear of the fixed navbar when scrolled into view */
 }
+.form-heading {
+    font-size: var(--jc-text-lg);
+    font-weight: 600;
+}
+.form-subheading {
+    font-size: var(--jc-text-md);
+    font-weight: 600;
+}
+.form-hint {
+    font-size: var(--jc-text-sm);
+    color: var(--jc-muted);
+}
+.tips-link {
+    font-size: var(--jc-text-sm);
+    font-weight: 600;
+}
 
+/* Job title counter under the titles field */
+.title-count {
+    min-height: 1.2em;
+    margin-top: 0.3rem;
+    font-size: var(--jc-text-xs);
+    color: var(--jc-muted);
+    text-align: right;
+}
+.title-count.over {
+    color: var(--jc-danger);
+    font-weight: 600;
+}
+
+/* Keyword fields, folded until wanted */
+.refine summary {
+    cursor: pointer;
+    font-size: var(--jc-text-lg);
+    font-weight: 600;
+    color: var(--jc-text);
+    list-style: none;
+}
+.refine summary::-webkit-details-marker { display: none; }
+.refine summary::before {
+    content: "\203A";
+    display: inline-block;
+    width: 1rem;
+    font-weight: 700;
+    color: var(--jc-purple);
+}
+.refine[open] > summary { display: none; } /* once opened, the fields speak for themselves */
+.refine-optional,
+.refine-count {
+    font-size: var(--jc-text-sm);
+    font-weight: 400;
+    color: var(--jc-muted);
+}
+
+/* Inline error message in the search form */
+#searchError .bi {
+    line-height: 1.5;
+}
+
+/* Results header in the panel: what was searched, how many jobs, Edit search */
+.results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 4px 0.75rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--jc-line);
+    background: var(--jc-surface);
+}
+.results-summary {
+    min-width: 0;
+    line-height: 1.3;
+}
+.results-count {
+    display: block;
+    font-size: var(--jc-text-lg);
+    font-weight: 700;
+    color: var(--jc-text);
+}
+.results-query {
+    display: block;
+    font-size: var(--jc-text-sm);
+    color: var(--jc-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.edit-search {
+    flex-shrink: 0;
+}
+@media (max-width: 991.98px) {
+    .results-header {
+        position: sticky;
+        top: 72px; /* right under the fixed navbar (72 px high on phones) */
+        z-index: 5;
+        padding-top: 0.75rem;
+    }
+}
+
+/* "Searching jobs…" in the results header, with a small spinning ring */
+.results-header.searching .results-count::before {
+    content: "";
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.5rem;
+    vertical-align: -0.1rem;
+    border: 2px solid var(--jc-purple-line);
+    border-top-color: var(--jc-purple);
+    border-radius: 50%;
+    animation: results-spin 0.8s linear infinite;
+}
+@keyframes results-spin {
+    to { transform: rotate(360deg); }
+}
 .search-progress-hint {
     margin: 0 4px 0.75rem;
-    font-size: 0.875rem;
-    color: #6c757d;
+    font-size: var(--jc-text-sm);
+    color: var(--jc-muted);
 }
 
 /* Placeholder cards with the shape of a job card, shown while a search runs */
 .skeleton-card {
-    background: #fff;
-    border-radius: 12px;
+    background: var(--jc-surface);
+    border-radius: var(--jc-radius-md);
     margin-bottom: 12px;
     padding: 16px 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--jc-shadow-sm);
 }
 .skeleton-line {
     display: block;
     height: 0.75rem;
     margin-bottom: 0.6rem;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 37%, #eef0f3 63%);
+    border-radius: var(--jc-radius-pill);
+    background: linear-gradient(90deg, var(--jc-fill) 25%, var(--jc-surface-alt) 37%, var(--jc-fill) 63%);
     background-size: 400% 100%;
     animation: skeleton-shimmer 1.4s ease infinite;
 }
@@ -667,7 +404,7 @@ main section[id] {
 }
 .skeleton-row .skeleton-line { margin: 0; }
 .skeleton-title { width: 55%; height: 1rem; }
-.skeleton-badge { width: 5.5rem; height: 1.3rem; border-radius: 999px; }
+.skeleton-badge { width: 5.5rem; height: 1.3rem; }
 .skeleton-meta { width: 38%; }
 .skeleton-text { width: 100%; }
 .skeleton-text.short { width: 78%; }
@@ -680,150 +417,22 @@ main section[id] {
     margin-top: 0.9rem;
 }
 .skeleton-links .skeleton-line { margin: 0; }
-.skeleton-pill { width: 4.75rem; height: 1.7rem; border-radius: 999px; }
+.skeleton-pill { width: 4.75rem; height: 1.2rem; }
 @keyframes skeleton-shimmer {
     from { background-position: 100% 50%; }
     to { background-position: 0 50%; }
 }
 
-/* "Searching jobs…" in the results header, with a small spinning ring */
-.results-header.searching .results-count::before {
-    content: "";
-    display: inline-block;
-    width: 0.9rem;
-    height: 0.9rem;
-    margin-right: 0.5rem;
-    vertical-align: -0.1rem;
-    border: 2px solid #ddd0fc;
-    border-top-color: #6610f2;
-    border-radius: 50%;
-    animation: results-spin 0.8s linear infinite;
+/* Results list: on wide screens it scrolls inside the panel, under its header; on phones the panel grows with it
+   and the page scrolls, as a box scrolling inside a scrolling page is awkward on a touch screen */
+.job-results-container {
+    padding: 4px;
+    scrollbar-width: thin;
 }
-@keyframes results-spin {
-    to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .skeleton-line,
-    .results-header.searching .results-count::before { animation: none; }
-}
-
-/* Inline error message in the search form */
-#searchError .alert {
-    font-size: 1rem;
-    border-radius: 8px;
-}
-
-#searchError .bi {
-    line-height: 1.5;
-}
-
-/* Matched-term chips on each job */
-.matched-terms {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem;
-    margin: 0.4rem 0 0.25rem;
-}
-
-.matched-terms-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.matched-term {
-    display: inline-block;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: #4a12b0;
-    background-color: #f1eafe;
-    border: 1px solid #e0d2fb;
-    border-radius: 999px;
-}
-
-/* Job ad excerpt with "Show more / Show less" */
-.job-description-wrapper {
-    margin-top: 0.5rem;
-}
-
-.job-card p.job-description {
-    margin-bottom: 0.25rem;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: #495057;
-    white-space: pre-line; /* keep the ad's line breaks */
-    overflow-wrap: anywhere;
-}
-
-.job-card p.job-description.collapsed {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-}
-
-.btn-show-more {
-    padding: 0;
-    border: none;
-    background: none;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #6610f2;
-    text-decoration: underline;
-}
-
-.btn-show-more:hover,
-.btn-show-more:focus-visible {
-    color: #520dc2;
-    text-decoration: none;
-}
-
-/* Results header in the panel: what was searched, how many jobs, Edit search */
-.results-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0 4px 0.75rem;
-    margin-bottom: 0.5rem;
-    border-bottom: 1px solid #eceef1;
-    background: #fff;
-}
-.results-summary {
-    min-width: 0;
-    line-height: 1.3;
-}
-.results-count {
-    display: block;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #212529;
-}
-.results-query {
-    display: block;
-    font-size: 0.85rem;
-    color: #6c757d;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.edit-search {
-    flex-shrink: 0;
-    border-radius: 999px;
-    font-weight: 600;
-}
-@media (max-width: 991.98px) {
-    .results-header {
-        position: sticky;
-        top: 72px; /* right under the fixed navbar (72 px high on phones) */
-        z-index: 5;
-        padding-top: 0.75rem;
+@media (min-width: 992px) {
+    .job-results-container {
+        max-height: max(320px, calc(100vh - 300px));
+        overflow-y: auto;
     }
 }
 
@@ -833,11 +442,11 @@ main section[id] {
     align-items: center;
     gap: 0.45rem;
     margin: 1.1rem 4px 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--jc-text-xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #495057;
+    color: var(--jc-text-2);
 }
 .tier-heading:first-child { margin-top: 0.25rem; }
 .tier-dot {
@@ -848,95 +457,287 @@ main section[id] {
 }
 .tier-heading-count {
     padding: 0 0.4rem;
-    border-radius: 999px;
-    background: #eef0f2;
-    color: #495057;
+    border-radius: var(--jc-radius-pill);
+    background: var(--jc-fill);
+    color: var(--jc-text-2);
 }
 
-/* Job card: title and badge, then company · city · date */
+/* Job card: title and tag, company · city · date, matched words, description, apply links */
+.job-card {
+    margin-bottom: 12px;
+    padding: 16px 18px;
+    background-color: var(--jc-surface);
+    border-radius: var(--jc-radius-md);
+    box-shadow: var(--jc-shadow-sm);
+    transition: box-shadow var(--jc-base), transform var(--jc-base);
+}
+.job-card:hover {
+    box-shadow: var(--jc-shadow-md);
+    transform: translateY(-2px);
+}
 .job-card-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
 }
-.job-card .job-title {
+.job-title {
     min-width: 0;
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--jc-text-md);
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
 }
 .job-title a {
-    color: #212529;
+    color: var(--jc-text);
     text-decoration: none;
 }
 .job-title a:hover,
 .job-title a:focus-visible {
-    color: #6610f2;
+    color: var(--jc-purple);
     text-decoration: underline;
 }
 .tier-badge {
     flex-shrink: 0;
     margin-top: 0.1rem;
     padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
+    border-radius: var(--jc-radius-pill);
+    font-size: var(--jc-text-xs);
     font-weight: 600;
     white-space: nowrap;
 }
-.job-card p.job-meta {
+.tier-badge.tier-high { background: var(--jc-tier-high-bg); color: var(--jc-tier-high); }
+.tier-badge.tier-moderate { background: var(--jc-tier-mid-bg); color: var(--jc-tier-mid); }
+.tier-badge.tier-low { background: var(--jc-tier-low-bg); color: var(--jc-tier-low); }
+.tier-badge.tier-irrelevant { background: var(--jc-fill); color: var(--jc-text-2); }
+.tier-dot.tier-high { background: var(--jc-tier-high-dot); }
+.tier-dot.tier-moderate { background: var(--jc-tier-mid-dot); }
+.tier-dot.tier-low { background: var(--jc-tier-low-dot); }
+.tier-dot.tier-irrelevant { background: var(--jc-faint); }
+.job-meta {
     margin: 0.2rem 0 0;
-    font-size: 0.875rem;
-    color: #6c757d;
+    font-size: var(--jc-text-sm);
+    color: var(--jc-muted);
     overflow-wrap: anywhere;
 }
 .job-meta-sep {
     margin: 0 0.4rem;
-    color: #adb5bd;
+    color: var(--jc-faint);
 }
+
+/* Matched-term chips */
+.matched-terms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.4rem 0 0.25rem;
+}
+.matched-terms-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.matched-term {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-size: var(--jc-text-xs);
+    line-height: 1.4;
+    color: var(--jc-purple-dark);
+    background-color: var(--jc-purple-soft);
+    border: 1px solid var(--jc-purple-line);
+    border-radius: var(--jc-radius-pill);
+}
+
+/* Job ad excerpt, two lines until "Show more" */
+.job-description-wrapper {
+    margin-top: 0.5rem;
+}
+.job-description {
+    margin-bottom: 0.25rem;
+    font-size: var(--jc-text-sm);
+    line-height: 1.5;
+    color: var(--jc-text-2);
+    white-space: pre-line; /* keep the ad's line breaks */
+    overflow-wrap: anywhere;
+}
+.job-description.collapsed {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+/* Text buttons: "Show more", "+N more" */
+.btn-show-more {
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: var(--jc-text-sm);
+    font-weight: 600;
+    color: var(--jc-purple);
+    text-decoration: underline;
+}
+.btn-show-more:hover,
+.btn-show-more:focus-visible {
+    color: var(--jc-purple-dark);
+    text-decoration: none;
+}
+
+/* Apply links, each with the site's icon */
 .job-links {
     margin-top: 0.5rem;
+}
+.apply-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--jc-text-sm);
+    color: var(--jc-purple);
+    text-underline-offset: 2px;
+}
+.apply-link:hover {
+    color: var(--jc-purple-dark);
+    text-decoration: none;
 }
 .more-links {
     vertical-align: middle;
 }
-
-/* Job title counter under the titles field */
-.title-count {
-    min-height: 1.2em;
-    margin-top: 0.3rem;
-    font-size: 0.8rem;
-    color: #6c757d;
-    text-align: right;
+/* An apply link that also serves as the source's required credit (Adzuna: at least 116x23 px) */
+.credit-link {
+    min-width: 116px;
+    min-height: 23px;
 }
-.title-count.over {
-    color: #b02a37;
-    font-weight: 600;
-}
-
-/* Keyword fields, folded until wanted */
-.refine summary {
-    cursor: pointer;
-    font-size: 1.05rem;
-    font-weight: 500;
-    color: #212529;
-    list-style: none;
-}
-.refine summary::-webkit-details-marker { display: none; }
-.refine summary::before {
-    content: "\203A";
+/* Separate credit, when no apply link carries it (Adzuna: the word "Adzuna", at least 116x23 px) */
+.source-credit {
     display: inline-block;
-    width: 1rem;
+    min-width: 116px;
+    min-height: 23px;
+    margin-top: 0.5rem;
+    padding: 2px 8px;
+    font-size: var(--jc-text-sm);
     font-weight: 700;
-    color: #6610f2;
-    transition: transform 0.15s ease;
+    line-height: 19px;
+    text-align: center;
+    color: var(--jc-text-2);
+    border: 1px solid var(--jc-border);
+    border-radius: var(--jc-radius-sm);
+    text-decoration: none;
 }
-.refine[open] > summary { display: none; } /* once opened, the fields speak for themselves */
-.refine-optional,
-.refine-count {
-    font-size: 0.85rem;
-    font-weight: 400;
-    color: #6c757d;
+.source-credit::before { content: "Jobs by "; font-weight: 400; }
+
+/* About */
+#about .bio-container {
+    display: flex;
+    justify-content: center;
+}
+.bio-content {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    max-width: 600px;
+    margin: 0 auto;
+}
+.avatar-img {
+    position: absolute;
+    left: -150px; /* to the left of the centred text */
+    width: 100px;
+    height: auto;
+    border-radius: 50%;
+}
+#about p {
+    line-height: 1.6;
+    text-align: left;
+}
+@media (max-width: 991.98px) {
+    /* No room for the avatar beside the text: above it, centred */
+    .bio-content {
+        flex-direction: column;
+        align-items: center;
+    }
+    .avatar-img {
+        position: static;
+        margin-bottom: 1.25rem;
+    }
+}
+
+/* Footer */
+footer {
+    padding: 16px 0;
+    text-align: center;
+}
+footer p {
+    font-size: var(--jc-text-xs);
+    color: var(--jc-faint);
+}
+
+/* FAQ dialog */
+.modal-content {
+    padding: 1rem;
+    border: none;
+    border-radius: var(--jc-radius-md);
+    box-shadow: var(--jc-shadow-md);
+}
+.modal-title {
+    font-weight: 600;
+    color: var(--jc-purple);
+}
+.modal.fade .modal-dialog {
+    transform: scale(0.9);
+    transition: transform var(--jc-fast);
+}
+.modal.show .modal-dialog {
+    transform: scale(1);
+}
+.accordion {
+    --bs-accordion-border-width: 0;
+    --bs-accordion-inner-border-radius: var(--jc-radius-sm);
+    --bs-accordion-btn-bg: var(--jc-surface-alt);
+    --bs-accordion-btn-color: var(--jc-purple);
+    --bs-accordion-active-bg: var(--jc-purple);
+    --bs-accordion-active-color: #fff;
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+    --bs-accordion-btn-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236610f2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M2 5L8 11L14 5'/%3e%3c/svg%3e");
+    --bs-accordion-btn-active-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M2 5L8 11L14 5'/%3e%3c/svg%3e");
+}
+.accordion-item {
+    margin-bottom: 1rem;
+}
+.accordion-button {
+    font-weight: 600;
+    border-radius: var(--jc-radius-sm);
+}
+.accordion-button .bi {
+    margin-right: 0.5rem;
+    font-size: var(--jc-text-xl);
+    color: var(--jc-purple);
+}
+.accordion-button:not(.collapsed) .bi {
+    color: #fff;
+}
+.accordion-body {
+    border-radius: 0 0 var(--jc-radius-sm) var(--jc-radius-sm);
+}
+
+/* Small screens */
+@media (max-width: 575.98px) {
+    .form-floating > label {
+        font-size: var(--jc-text-sm);
+    }
+    #search {
+        padding: 10px; /* give the job cards the room */
+    }
+    .job-card {
+        padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-line,
+    .results-header.searching .results-count::before { animation: none; }
+    .job-card:hover { transform: none; }
 }

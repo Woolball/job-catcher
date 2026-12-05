@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = safeUrl(option.apply_link);
         if (!url) return null;
 
-        const link = el('a', 'btn btn-sm btn-outline-primary');
+        const link = el('a', 'apply-link');
         link.href = url.href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nodes = [];
         jobs.forEach((job, index) => {
             if (index === 0 || job.tier !== jobs[index - 1].tier) {
-                const heading = el('h4', 'tier-heading');
+                const heading = el('h2', 'tier-heading');
                 heading.title = TIER_HELP;
                 heading.append(el('span', `tier-dot ${TIER_CLASSES[job.tier] || ''}`), el('span', null, job.tier),
                     el('span', 'tier-heading-count', counts[job.tier]));

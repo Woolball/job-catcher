@@ -34,7 +34,7 @@
     </head>
     <body data-country-hint="{{ country_hint }}">
 
-        <header class="navbar navbar-expand-lg navbar-light bg-transparent fixed-top">
+        <header class="navbar navbar-expand-lg fixed-top">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" href="#hero">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-briefcase me-2" viewBox="0 0 1000 1000" transform="scale(1, -1)">
@@ -66,20 +66,20 @@
         </header>
 
         <main>
-            <section class="bg-gradient-purple text-white py-5 hero-section" id="hero">
+            <section class="text-white py-5 hero-section" id="hero">
                 <div class="container">
                     <div class="row align-items-center">
-                        <div class="col-lg-5 mb-5 mb-lg-0" id="hero-left">
+                        <div class="col-lg-5 mb-4 mb-lg-0" id="hero-left">
                             <h1 class="display-4 fw-bold mb-3" id="heroHeading">
                                 Job Catcher
                             </h1>
 
-                            <ul class="lead mb-4 list-unstyled">
+                            <ul class="lead hero-points mb-4 list-unstyled">
                                 <li>One search across major job sources</li>
                                 <li>Every result ranked against your CV</li>
                                 <li>Coverage in about 100 countries</li>
                             </ul>
-                            <div class="banner-tag mb-3">
+                            <div class="banner-tag">
                                 free, private, open source
                             </div>
 
@@ -88,16 +88,16 @@
                             <div class="card" id="search">
                                 <div class="card-body">
                                     <form id="jobSearchForm">
-                                        <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <h5 class="mb-0">Search several job titles at once</h5>
-                                            <button type="button" class="btn btn-link text-decoration-none p-0" data-bs-toggle="modal" data-bs-target="#faqModal">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h2 class="form-heading mb-0">Search several job titles at once</h2>
+                                            <button type="button" class="btn btn-link text-decoration-none p-0 tips-link" data-bs-toggle="modal" data-bs-target="#faqModal">
                                                 <i class="bi bi-lightbulb"></i> Tips
                                             </button>
                                         </div>
                                         <div class="d-none">
                                             <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                                         </div>
-                                        <div class="form-floating mb-3 position-relative">
+                                        <div class="form-floating mb-2 position-relative">
                                             <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="e.g. Product Manager, Event Planner" maxlength="500" required>
                                             <label for="search_terms">Up to 5 job titles, separated by commas</label>
                                             <div id="titleCount" class="title-count" aria-live="polite"></div>
@@ -139,8 +139,8 @@
                                             </div>
                                         </div>
 
-                                        <h5 class="mb-2">Add your CV for better matches</h5>
-                                        <p class="text-muted small mb-3">Optional. PDF, DOCX, RTF or TXT, up to 2 MB. Processed in memory, never stored.</p>
+                                        <h2 class="form-heading mb-2">Add your CV for better matches</h2>
+                                        <p class="form-hint mb-3">Optional. PDF, DOCX, RTF or TXT, up to 2 MB. Processed in memory, never stored.</p>
 
                                         <div class="form-floating mb-3">
                                             <input type="file" class="form-control" id="cv_file" name="cv_file" accept=".pdf,.docx,.rtf,.txt">
@@ -149,15 +149,15 @@
 
                                         <details class="refine mb-3" id="refine">
                                             <summary>Refine with keywords <span class="refine-optional">(optional)</span><span id="refineCount" class="refine-count"></span></summary>
-                                            <h5 class="mb-1">Preferred keywords</h5>
-                                            <p class="text-muted small mb-2">Boost listings that mention these terms.</p>
+                                            <h3 class="form-subheading mb-1">Preferred keywords</h3>
+                                            <p class="form-hint mb-2">Boost listings that mention these terms.</p>
                                             <div class="form-floating mb-3">
                                                 <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
                                                 <label for="preferred_keywords">E.g. social research, senior manager</label>
                                             </div>
 
-                                            <h5 class="mb-1">Exclude keywords</h5>
-                                            <p class="text-muted small mb-2">Hide listings that mention these terms.</p>
+                                            <h3 class="form-subheading mb-1">Exclude keywords</h3>
+                                            <p class="form-hint mb-2">Hide listings that mention these terms.</p>
                                             <div class="form-floating mb-1">
                                                 <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
                                                 <label for="exclude_keywords">E.g. junior, internship</label>
@@ -167,7 +167,7 @@
                                         <!-- Errors are shown here (announced by screen readers) -->
                                         <div id="searchError" aria-live="assertive" aria-atomic="true"></div>
 
-                                        <button type="submit" class="btn btn-primary w-100" id="searchButton">
+                                        <button type="submit" class="btn btn-primary btn-lg w-100" id="searchButton">
                                             <span id="searchButtonText">Search jobs</span>
                                             <span id="searchSpinner" class="spinner-border spinner-border-sm ms-2" aria-hidden="true" hidden></span>
                                         </button>
@@ -223,33 +223,33 @@
                     <h2 class="text-center mb-4">How it works</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. Job Catcher cuts through the noise by putting the most relevant listings first. Here's how:</p>
+                            <p class="lead text-center mb-4">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. Job Catcher cuts through the noise by putting the most relevant listings first. Here's how:</p>
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-search fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Aggregation</h4>
+                                        <h3 class="h4 mb-0">Aggregation</h3>
                                     </div>
                                     <p>Queries Google Jobs, Adzuna, the public employment services of Sweden and Germany, and Jobicy in parallel, then merges duplicate listings into a single result.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-diagram-3 fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Semantic matching</h4>
+                                        <h3 class="h4 mb-0">Semantic matching</h3>
                                     </div>
                                     <p>A compact language model (<a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a>) compares your CV with each ad by meaning rather than wording, so relevant roles surface even when they are described differently.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-list-check fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Keyword matching</h4>
+                                        <h3 class="h4 mb-0">Keyword matching</h3>
                                     </div>
                                     <p>Measures how many of your job titles and keywords each ad contains, with extra weight for listings whose title matches a role you searched for.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-bar-chart-line fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Scoring &amp; ranking</h4>
+                                        <h3 class="h4 mb-0">Scoring &amp; ranking</h3>
                                     </div>
                                     <p>Both signals combine into a single score. The weighting was first tuned against rankings by human experts, and has since been refined on 14 real CVs and more than 500 rated job ads.</p>
                                 </div>
@@ -264,13 +264,13 @@
                     <h2 class="text-center mb-4">Support the Project</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job Catcher is free, independent and open source. Your support covers hosting and data costs and keeps it improving.</p>
+                            <p class="lead text-center mb-4">Job Catcher is free, independent and open source. Your support covers hosting and data costs and keeps it improving.</p>
                             <div class="row">
                                 <div class="col-md-4 mb-4">
                                     <div class="text-center mb-3">
                                         <i class="bi bi-wallet2 fs-1 text-primary"></i>
                                     </div>
-                                    <h4 class="text-center">Donate</h4>
+                                    <h3 class="h4 text-center">Donate</h3>
                                     <p class="text-center">Help with server and API costs</p>
                                     <div class="text-center">
                                         <a href="https://donorbox.org/help-with-job-catcher-hosting-fees" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Donate</a>
@@ -280,7 +280,7 @@
                                     <div class="text-center mb-3">
                                         <i class="bi bi-github fs-1 text-primary"></i>
                                     </div>
-                                    <h4 class="text-center">Contribute</h4>
+                                    <h3 class="h4 text-center">Contribute</h3>
                                     <p class="text-center">Improve the code on GitHub</p>
                                     <div class="text-center">
                                         <a href="https://github.com/Woolball/job-catcher" class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer">View on GitHub</a>
@@ -290,7 +290,7 @@
                                     <div class="text-center mb-3">
                                         <i class="bi bi-chat-dots fs-1 text-primary"></i>
                                     </div>
-                                    <h4 class="text-center">Feedback</h4>
+                                    <h3 class="h4 text-center">Feedback</h3>
                                     <p class="text-center">Tell us how to make it better</p>
                                     <div class="text-center">
                                         <a href="https://docs.google.com/forms/d/e/1FAIpQLSf7xcKaJIgZsFZIcNHYBI374q3Q3HMZYSSdtvnQ7IqeZRBi6w/viewform?usp=sf_link" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Give Feedback</a>
@@ -342,18 +342,18 @@
             <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header border-0 align-items-start">
-                        <h5 class="modal-title" id="faqModalLabel">Frequently Asked Questions</h5>
+                        <h2 class="modal-title h5" id="faqModalLabel">Frequently Asked Questions</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <div class="accordion" id="faqAccordion">
                              <!-- Search Tips -->
                             <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingSearchTips">
+                                <h3 class="accordion-header" id="headingSearchTips">
                                     <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSearchTips" aria-expanded="true" aria-controls="collapseSearchTips">
-                                        <i class="bi bi-search fs-3 me-2 text-primary"></i>How to get the best results?
+                                        <i class="bi bi-search" aria-hidden="true"></i>How to get the best results?
                                     </button>
-                                </h2>
+                                </h3>
                                 <div id="collapseSearchTips" class="accordion-collapse collapse show" aria-labelledby="headingSearchTips" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <ul>
@@ -368,11 +368,11 @@
 
                             <!-- Sources -->
                             <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingSources">
+                                <h3 class="accordion-header" id="headingSources">
                                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSources" aria-expanded="false" aria-controls="collapseSources">
-                                        <i class="bi bi-globe fs-3 me-2 text-primary"></i>Where do the results come from?
+                                        <i class="bi bi-globe" aria-hidden="true"></i>Where do the results come from?
                                     </button>
-                                </h2>
+                                </h3>
                                 <div id="collapseSources" class="accordion-collapse collapse" aria-labelledby="headingSources" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <p>Job Catcher searches the sources that cover your country, all at once:</p>
@@ -389,11 +389,11 @@
 
                             <!-- Multilingual Support -->
                             <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingMultilingual">
+                                <h3 class="accordion-header" id="headingMultilingual">
                                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMultilingual" aria-expanded="false" aria-controls="collapseMultilingual">
-                                        <i class="bi bi-translate fs-3 me-2 text-primary"></i>Is Job Catcher multilingual?
+                                        <i class="bi bi-translate" aria-hidden="true"></i>Is Job Catcher multilingual?
                                     </button>
-                                </h2>
+                                </h3>
                                 <div id="collapseMultilingual" class="accordion-collapse collapse" aria-labelledby="headingMultilingual" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <p>Yes. You can search and upload your CV in any language.</p>
@@ -404,11 +404,11 @@
 
                             <!-- Privacy & Terms -->
                             <div class="accordion-item">
-                                <h2 class="accordion-header" id="headingPrivacyTerms">
+                                <h3 class="accordion-header" id="headingPrivacyTerms">
                                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrivacyTerms" aria-expanded="false" aria-controls="collapsePrivacyTerms">
-                                        <i class="bi bi-shield-lock fs-3 me-2 text-primary"></i>Privacy & terms of service
+                                        <i class="bi bi-shield-lock" aria-hidden="true"></i>Privacy & terms of service
                                     </button>
-                                </h2>
+                                </h3>
                                 <div id="collapsePrivacyTerms" class="accordion-collapse collapse" aria-labelledby="headingPrivacyTerms" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
@@ -427,7 +427,7 @@
                         </div>
                     </div>
                     <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
                     </div>
                 </div>
             </div>

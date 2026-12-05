@@ -25,6 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Jobs are grouped under High match, Mid match, Tiny maybe and Low match headings with counts.
   - At most three apply links show at first, with "+N more" for the rest.
   - The form counts job titles ("2 of 5"), and the keyword fields fold under "Refine with keywords (optional)"; that line goes away once they are opened.
+- One consistent look, from a single set of design values at the top of the stylesheet (colours, type sizes, corners, shadows, timing):
+  - Purple throughout: buttons, links, icons, focus rings and the FAQ were partly Bootstrap's default blue.
+  - 24 colours instead of 46, 5 type sizes instead of 22, 3 corner sizes instead of 12, 2 shadows instead of 10.
+  - Buttons share one shape in three sizes; form fields are white with a plain border and a purple focus ring.
+  - Bootstrap's own rules are no longer overridden for the whole site, and every forced-priority (`!important`) rule is gone.
+  - Headings follow the page's structure (screen readers announce it correctly), with the same look.
 
 ## [1.1.0] - 2026-12-05
 
