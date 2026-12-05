@@ -44,7 +44,10 @@ async def _get_page(session, params, retries=3, backoff_factor=0.5):
             async with session.get(Config.SERP_API_URL, params=params) as response:
                 if response.status == 200:
                     return await response.json()
-                logger.warning("SerpApi returned HTTP %s (attempt %s/%s)", response.status, attempt + 1, retries)
+                body = await response.text()
+                logger.warning(
+                    "SerpApi returned HTTP %s (attempt %s/%s): %s", response.status, attempt + 1, retries, body[:200]
+                )
                 if response.status in (400, 401, 403):
                     return None  # not worth retrying
         except (TimeoutError, aiohttp.ClientError) as e:
@@ -73,6 +76,9 @@ async def fetch_jobs_for_search_term(session, search_term, country, location):
     for _ in range(Config.NUM_SEARCH_PAGES):
         data = await _get_page(session, page_params)
         if not data:
+            break
+        if data.get("error"):  # e.g. no results for this query, or an account problem
+            logger.warning("SerpApi: %s", data["error"])
             break
         all_jobs.extend(data.get("jobs_results", []))
         next_page_token = data.get("serpapi_pagination", {}).get("next_page_token")

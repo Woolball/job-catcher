@@ -23,8 +23,14 @@ app.config.from_object(Config)
 # Render terminates TLS in front of the app; trust its X-Forwarded-For/Proto so we see the real client IP.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
+
+def client_ip():
+    """Visitor IP: Cloudflare (in front of Render) passes it in CF-Connecting-IP."""
+    return request.headers.get("CF-Connecting-IP") or get_remote_address()
+
+
 limiter = Limiter(
-    get_remote_address,
+    client_ip,
     app=app,
     default_limits=["120 per minute"],
     storage_uri=Config.redis_url() or "memory://",
