@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import importlib
 import logging
+import time
 
 import aiohttp
 
@@ -34,12 +35,16 @@ def _cache_key(source, term, country, region):
     return "jobs:v2:" + hashlib.sha256(identity.encode()).hexdigest()
 
 
-async def _search_one(source, session, term, country, region):
-    """Jobs from one source for one search term (cached). Never raises, except when the paid budget is used up."""
+async def _search_one(source, session, term, country, region, timings=None):
+    """Jobs from one source for one search term (cached). Never raises, except when the paid budget is used up.
+
+    `timings` (a dict), if given, records each source's slowest answer in seconds (cached answers aren't timed).
+    """
     key = _cache_key(source, term, country, region)
     cached = cache.get_json(key)
     if cached is not None:
         return cached
+    start = time.monotonic()
     try:
         jobs = await asyncio.wait_for(source.search(session, term, country, region), Config.SOURCE_TIMEOUT_SECONDS)
     except QuotaExceeded:
@@ -47,6 +52,9 @@ async def _search_one(source, session, term, country, region):
     except Exception as e:  # one broken source must never break the search
         logger.warning("Source %s failed: %r", source.NAME, e)
         return []
+    finally:
+        if timings is not None:
+            timings[source.NAME] = max(timings.get(source.NAME, 0.0), time.monotonic() - start)
     if jobs:
         cache.set_json(key, jobs)
     return jobs
@@ -56,9 +64,12 @@ async def fetch_all(search_terms, country, region, sources=None):
     """Raw jobs (list of dicts) from every source that covers the country, for every search term."""
     sources = [s for s in (sources or SOURCES) if s.supports(country)]
     timeout = aiohttp.ClientTimeout(total=Config.HTTP_TIMEOUT_SECONDS)
+    timings = {}
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        tasks = [_search_one(s, session, term, country, region) for s in sources for term in search_terms]
+        tasks = [_search_one(s, session, term, country, region, timings) for s in sources for term in search_terms]
         results = await asyncio.gather(*tasks, return_exceptions=True)
+    if timings:  # where a search waits: the slowest source sets the pace
+        logger.info("Source times: %s", ", ".join(f"{name} {seconds:.1f}s" for name, seconds in timings.items()))
 
     jobs = [j for r in results if isinstance(r, list) for j in r]
     quota_hit = any(isinstance(r, QuotaExceeded) for r in results)

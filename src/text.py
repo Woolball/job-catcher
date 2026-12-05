@@ -78,6 +78,13 @@ def html_to_text(html: object) -> str:
     return re.sub(r"\s+", " ", unescape(text)).strip()
 
 
+# Compiled once: tidy_description runs on every line of every ad, and looking patterns up each time doubled its cost
+_MARKDOWN_EMPHASIS = re.compile(r"(?<!\w)(\*\*|__)(\S(?:.*?\S)?)\1(?!\w)")
+_SPACES = re.compile(r"[ \t\u00a0]+")
+_HEADING_MARK = re.compile(r"^#{1,6}\s+")
+_BLANK_LINES = re.compile(r"\n{3,}")
+
+
 def tidy_description(text: object) -> str:
     """A job ad's plain text, ready to show: trimmed lines, at most one blank line in a row.
 
@@ -85,10 +92,9 @@ def tidy_description(text: object) -> str:
     """
     if not isinstance(text, str):
         return ""
-    text = re.sub(r"(?<!\w)(\*\*|__)(\S(?:.*?\S)?)\1(?!\w)", r"\2", text)
-    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.splitlines()]
-    lines = [re.sub(r"^#{1,6}\s+", "", line) for line in lines]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    text = _MARKDOWN_EMPHASIS.sub(r"\2", text)
+    lines = [_HEADING_MARK.sub("", _SPACES.sub(" ", line).strip()) for line in text.splitlines()]
+    return _BLANK_LINES.sub("\n\n", "\n".join(lines)).strip()
 
 
 def excerpt(text: object, limit: int) -> str:
