@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A source that refuses part of a search's simultaneous requests ("too many requests", seen with Adzuna on 5-title searches) is asked again after a short pause instead of losing those job titles.
+
 ### Changed
 
 - Clearer, more accurate page text: the search form says which CV files are accepted and what keywords do; "How it works" names every source and says how the ranking was tuned (first with rankings by human experts, then on the test set); the FAQ explains each source's coverage and Google's daily limit, adds a tip to search in the local language, and the privacy section now mentions the per-visitor search limit, the hosting and the style files; error messages say what to do next.
+- Job descriptions show two lines at most until "Show more" opens the full ad.
 - The "Why it matched:" label is gone from job cards to save space; the matched words still show as chips (screen readers still announce them as terms from your profile).
 
 ## [1.1.0] - 2026-12-05

@@ -185,7 +185,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'Tiny maybe': 'tier-low',
         'Low match': 'tier-irrelevant',
     };
-    const EXCERPT_CHARS = 220; // shown before "Show more"
 
     function applyLinkItem(option) {
         const url = safeUrl(option.apply_link);
@@ -221,14 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return wrapper;
     }
 
-    function shortenText(text, limit) {
-        if (text.length <= limit) return text;
-        const cut = text.slice(0, limit);
-        const space = cut.lastIndexOf(' ');
-        return (space > limit * 0.7 ? cut.slice(0, space) : cut).replace(/[\s,;:.-]+$/, '') + '…';
-    }
-
-    // An excerpt of the ad, with "Show more / Show less"
+    // An excerpt of the ad, two lines at most, with "Show more / Show less" for the full, formatted text
     function jobDescription(text, id) {
         if (typeof text !== 'string' || !text.trim()) return null;
         const wrapper = el('div', 'job-description-wrapper');
@@ -236,23 +228,23 @@ document.addEventListener('DOMContentLoaded', () => {
         body.id = id;
         wrapper.append(body);
 
-        const short = shortenText(text, EXCERPT_CHARS);
-        if (short === text) {
-            body.textContent = text;
-            return wrapper;
-        }
-
+        const preview = text.replace(/\s+/g, ' ').trim(); // headings on their own lines would fill the two lines
         const toggle = el('button', 'btn-show-more');
         toggle.type = 'button';
         toggle.setAttribute('aria-controls', id);
         const render = (expanded) => {
-            body.textContent = expanded ? text : short;
+            body.textContent = expanded ? text : preview;
+            body.classList.toggle('collapsed', !expanded);
             toggle.textContent = expanded ? 'Show less' : 'Show more';
             toggle.setAttribute('aria-expanded', String(expanded));
         };
         toggle.addEventListener('click', () => render(toggle.getAttribute('aria-expanded') !== 'true'));
         render(false);
         wrapper.append(toggle);
+        // Once on the page: no "Show more" when the whole text already fits in two lines
+        requestAnimationFrame(() => {
+            if (body.scrollHeight <= body.clientHeight + 1 && preview === text) toggle.remove();
+        });
         return wrapper;
     }
 

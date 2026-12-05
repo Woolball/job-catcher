@@ -703,6 +703,14 @@ main section[id] {
     overflow-wrap: anywhere;
 }
 
+.job-card p.job-description.collapsed {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
 .btn-show-more {
     padding: 0;
     border: none;

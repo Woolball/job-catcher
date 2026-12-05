@@ -128,3 +128,45 @@ def test_error_messages_never_contain_api_keys():
 )
 def test_place_includes_country(place, country, expected):
     assert place_includes_country(place, country) is expected
+
+
+class _Response:
+    def __init__(self, status, payload=None):
+        self.status, self.payload = status, payload
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def text(self):
+        return "Too Many Requests"
+
+    async def json(self, content_type=None):
+        return self.payload
+
+
+class _Session:
+    def __init__(self, statuses):
+        self.statuses, self.calls = list(statuses), 0
+
+    def get(self, url, params=None, headers=None):
+        self.calls += 1
+        status = self.statuses.pop(0)
+        return _Response(status, {"results": []} if status == 200 else None)
+
+
+def test_too_many_requests_is_retried(monkeypatch):
+    monkeypatch.setattr(http, "RETRY_DELAYS", (0.0, 0.0))
+    session = _Session([429, 429, 200])
+    assert asyncio.run(http.get_json(session, "https://api.example.test/search")) == {"results": []}
+    assert session.calls == 3
+
+
+def test_too_many_requests_gives_up_after_the_retries(monkeypatch):
+    monkeypatch.setattr(http, "RETRY_DELAYS", (0.0,))
+    session = _Session([429, 429])
+    with pytest.raises(http.SourceError, match="HTTP 429"):
+        asyncio.run(http.get_json(session, "https://api.example.test/search"))
+    assert session.calls == 2
