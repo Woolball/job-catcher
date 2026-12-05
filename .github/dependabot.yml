@@ -1,3 +1,4 @@
+# One grouped pull request per ecosystem per month, to keep maintenance light.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -5,9 +6,12 @@ updates:
     schedule:
       interval: monthly
     groups:
-      python-dependencies:
+      python:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

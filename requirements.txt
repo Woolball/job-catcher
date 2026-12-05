@@ -182,7 +182,7 @@ scipy==1.18.1
     #   sentence-transformers
 sentence-transformers==6.3.0
     # via job-catcher
-setuptools==80.10.2
+setuptools==84.2.1
     # via
     #   job-catcher
     #   torch

@@ -25,8 +25,8 @@ dependencies = [
     "regex>=2024.9",
     "langid>=1.1.6",
     "stopwordsiso>=0.6.1",
-    # stopwordsiso still imports pkg_resources, which setuptools removed in v81
-    "setuptools<81",
+    # stopwordsiso imports pkg_resources, which ships with setuptools (not installed by default)
+    "setuptools>=70",
     # CV parsing
     "pdfplumber>=0.11",
     "python-docx>=1.1",
