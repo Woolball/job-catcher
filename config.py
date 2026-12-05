@@ -30,6 +30,8 @@ class Config:
     EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "minilm-int8")  # see src/ranking.py EMBEDDING_MODELS
     MAX_CONCURRENT_RANKINGS = _int("MAX_CONCURRENT_RANKINGS", 1)  # searches waiting run their ranking in turn
     MAX_JOBS_TO_RANK = _int("MAX_JOBS_TO_RANK", 150)
+    # Embeddings of job ads kept in memory for ads seen again (about 1.8 KB each: 2000 = ~3.4 MB); 0 turns it off
+    EMBEDDING_CACHE_SIZE = _int("EMBEDDING_CACHE_SIZE", 2000)
     NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 3)  # SerpApi pages (10 jobs each, 1 paid call each) per title
     INTERVAL_MAPPING = {"month": 30, "week": 7, "3days": 3, "today": 1}
     # Low-quality or spammy job boards, matched against the link's domain

@@ -1,9 +1,10 @@
+import hashlib
 import logging
 import math
 import os
 import re
 import threading
-from collections import Counter
+from collections import Counter, OrderedDict
 
 import numpy as np
 import onnxruntime as ort
@@ -26,10 +27,12 @@ EMBEDDING_MODELS = {
     "multilingual-e5-small-int8": {"repo": "intfloat/multilingual-e5-small", "file": "onnx/model_qint8_avx512_vnni.onnx",
                                    "max_seq": 512, "cv_prefix": "query: ", "job_prefix": "passage: "},
 }  # fmt: skip
-# Chunks per model call. Memory grows with it (x86, ~90 jobs: 8 -> +136 MB, 4 -> +51 MB, 2 -> +26 MB over idle)
-# and speed barely changes. Batch size slightly changes scores (the int8 model scales numbers per batch); 4 scores
-# the same as 8 on the evaluation set (eval/README.md).
-BATCH_SIZE = 4
+# Chunks per model call. 1: the int8 model scales its numbers over the whole batch, so with several chunks per call
+# a text's embedding shifted a little with whichever other ads shared its batch (cosine +-0.008 on average). One
+# chunk per call makes each embedding depend on its own text only, which the embedding cache relies on. It is as
+# fast as 4 (no padding; measured on the M3 and on x86) and uses the least memory (x86, ~90 jobs: 8 -> +136 MB,
+# 4 -> +51 MB, 2 -> +26 MB over idle).
+BATCH_SIZE = 1
 
 # How much text is embedded (in tokens): job ads are mostly covered by ~500; CVs get more room.
 JOB_MAX_TOKENS = 508
@@ -55,6 +58,51 @@ def model_file(repo, filename):
     return hf_hub_download(repo, filename)
 
 
+class EmbeddingCache:
+    """The most recently used job ad embeddings, so an ad seen again is not run through the model again.
+
+    The same ads come back often: a visitor re-running a search with other filters, another title that finds
+    some of the same jobs, or another visitor searching the same city (job lists are cached for 12 hours).
+    Holds at most `max_entries` vectors (about 1.8 KB each, key included) and forgets the least recently used.
+    Safe to use from several threads.
+    """
+
+    def __init__(self, max_entries):
+        self.max_entries = max_entries
+        self._vectors = OrderedDict()  # key -> read-only float32 vector, least recently used first
+        self._lock = threading.Lock()
+        self.hits = self.misses = 0
+
+    @staticmethod
+    def key(text, max_tokens):
+        """A short fingerprint of exactly what gets embedded."""
+        return hashlib.blake2b(f"{max_tokens}\0{text}".encode(), digest_size=16).digest()
+
+    def get(self, key):
+        with self._lock:
+            vector = self._vectors.get(key)
+            if vector is None:
+                self.misses += 1
+                return None
+            self._vectors.move_to_end(key)
+            self.hits += 1
+            return vector
+
+    def put(self, key, vector):
+        if self.max_entries <= 0:
+            return
+        vector = np.array(vector, dtype=np.float32)  # a private copy that nobody can change
+        vector.flags.writeable = False
+        with self._lock:
+            self._vectors[key] = vector
+            self._vectors.move_to_end(key)
+            while len(self._vectors) > self.max_entries:
+                self._vectors.popitem(last=False)
+
+    def __len__(self):
+        return len(self._vectors)
+
+
 class Embedder:
     """Sentence embeddings (mean pooling, normalised) from an ONNX model and its tokenizer."""
 
@@ -76,6 +124,7 @@ class Embedder:
         self.session = ort.InferenceSession(model_file(repo, file), options, providers=["CPUExecutionProvider"])
         self.input_names = {i.name for i in self.session.get_inputs()}
         self.dim = self.session.get_outputs()[0].shape[-1]
+        self.cache = EmbeddingCache(Config.EMBEDDING_CACHE_SIZE)  # one per model, so models never mix
 
     def _chunks(self, text, max_tokens):
         """Token ids of `text`, cut into model-sized chunks, each wrapped in start/end tokens."""
@@ -97,11 +146,31 @@ class Embedder:
         pooled = (hidden * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1e-9)
         return pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
 
-    def embed(self, texts, max_tokens, prefix=""):
+    def embed(self, texts, max_tokens, prefix="", cached=True):
+        """Normalised embedding per text, taken from the cache when the same text was embedded recently.
+
+        cached=False leaves the cache out entirely (for CVs: a CV is only used for its own search).
+        """
+        texts = [prefix + (text or "") for text in texts]
+        if not cached:
+            return self._embed_texts(texts, max_tokens)
+        keys = [EmbeddingCache.key(text, max_tokens) for text in texts]
+        found = {key: vector for key in set(keys) if (vector := self.cache.get(key)) is not None}
+        missing = list(dict.fromkeys(key for key in keys if key not in found))  # each new text once
+        if missing:
+            text_of = dict(zip(keys, texts, strict=True))
+            for key, vector in zip(missing, self._embed_texts([text_of[k] for k in missing], max_tokens), strict=True):
+                self.cache.put(key, vector)
+                found[key] = vector
+        if not texts:
+            return np.zeros((0, self.dim), dtype=np.float32)
+        return np.stack([found[key] for key in keys])
+
+    def _embed_texts(self, texts, max_tokens):
         """Normalised embedding per text: the mean of its chunk embeddings, computed in batches."""
         chunks, owners = [], []
         for index, text in enumerate(texts):
-            for chunk in self._chunks(prefix + (text or ""), max_tokens):
+            for chunk in self._chunks(text, max_tokens):
                 chunks.append(chunk)
                 owners.append(index)
 
@@ -118,6 +187,23 @@ class Embedder:
         np.add.at(embeddings, np.array(owners), chunk_vectors)
         norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
         return np.divide(embeddings, norms, out=embeddings, where=norms > 0)
+
+
+def cpu_summary():
+    """The server's CPU and the vector instructions int8 models can use, for the startup log.
+
+    Render does not say which CPU it runs on; this tells whether a model file built for newer instructions
+    (avx512_vnni) would run faster there than the avx2 one.
+    """
+    try:
+        with open("/proc/cpuinfo") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return "unknown (no /proc/cpuinfo)"
+    model = next((line.split(":", 1)[1].strip() for line in lines if line.startswith("model name")), "unknown")
+    flags = set(next((line.split(":", 1)[1].split() for line in lines if line.startswith("flags")), []))
+    vector = [f for f in ("avx2", "avx512f", "avx512_vnni", "avx_vnni", "amx_int8") if f in flags]
+    return f"{model}; {', '.join(vector) or 'no avx2'}"
 
 
 _embedder = None
@@ -212,7 +298,8 @@ def calculate_semantic_scores(cv_text, job_texts):
     if not cv_text or not job_texts:
         return [0.0] * len(job_texts)
     embedder = get_embedder()
-    cv_embedding = embedder.embed([cv_text], CV_MAX_TOKENS, embedder.cv_prefix)[0]
+    # Never cached: the CV is used for its own search only (SECURITY.md)
+    cv_embedding = embedder.embed([cv_text], CV_MAX_TOKENS, embedder.cv_prefix, cached=False)[0]
     job_embeddings = embedder.embed(job_texts, JOB_MAX_TOKENS, embedder.job_prefix)
     return (job_embeddings @ cv_embedding).tolist()
 

@@ -4,6 +4,7 @@ import ctypes.util
 import gc
 import logging
 import os
+import time
 from xml.sax.saxutils import escape
 
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
@@ -20,7 +21,7 @@ from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetc
 from src.forms import validate_and_clean_input
 from src.jobs import dump_ranked_jobs, process_jobs
 from src.monitoring import init_error_reports
-from src.ranking import get_embedder, rank_job_descriptions
+from src.ranking import cpu_summary, get_embedder, rank_job_descriptions
 from src.text import excerpt
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
@@ -45,7 +46,7 @@ Config.validate()
 init_error_reports()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
 get_embedder()  # load the model at startup, not during the first search
-logger.info("Embedding model: %s", Config.EMBEDDING_MODEL)
+logger.info("Embedding model: %s; CPU: %s", Config.EMBEDDING_MODEL, cpu_summary())
 
 app = Flask(__name__, template_folder=Config.TEMPLATE_FOLDER, static_folder=Config.STATIC_FOLDER)
 app.config.from_object(Config)
@@ -127,12 +128,14 @@ def search_jobs():
     )
 
     try:
+        started = time.monotonic()
         jobs = asyncio.run(
             fetch_jobs(form_input["search_terms"], form_input["country"], form_input["region"], form_input["interval"])
         )
         if not jobs:
             return jsonify({"jobs": [], "message": "No jobs found 😔. Please try different terms or locations."})
 
+        fetched = time.monotonic()
         merged = process_jobs(jobs)
         logger.info("Coverage: %s", coverage_summary(jobs, merged))
         del jobs  # the raw ads aren't needed any more: free them before the memory-hungry ranking
@@ -144,6 +147,7 @@ def search_jobs():
             form_input["exclude_keywords"],
             max_jobs=Config.MAX_JOBS_TO_RANK,
         )
+        logger.info("Timing: fetch %.1fs, merge and rank %.1fs", fetched - started, time.monotonic() - fetched)
         if not ranked:
             return jsonify({"jobs": [], "message": "No jobs left after applying your exclusions."})
         if Config.DUMP_RESULTS:

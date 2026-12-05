@@ -55,6 +55,8 @@ A small AI language model turns the CV and each ad into a list of numbers that r
 - The model reads at most 256 tokens at a time, so texts are embedded in chunks: up to about 500 tokens of each ad (2 chunks) and about 1,000 tokens of the CV (4 chunks). The chunk embeddings are averaged into one embedding per text.
 - Similarity is the cosine similarity of the two embeddings. It is then stretched to 0..1 using the range seen on real CV/ad pairs (0.21 to 0.58, the 5th to 95th percentile), and clipped.
 - Only one search computes embeddings at a time, which keeps memory use predictable on a small server.
+- The model reads one chunk per run, so an ad's embedding depends only on its own text, never on the other ads in the search. (The int8 model scales its numbers over everything it reads in one run; with 4 chunks per run, scores shifted by about 0.008 depending on which ads shared a run.)
+- Computing embeddings is almost all of a search's processing time (97% on the evaluation set), so each ad's embedding is kept in memory, keyed by a fingerprint of its text, for the 2,000 most recently used ads (about 3.4 MB; the `EMBEDDING_CACHE_SIZE` setting). The same ad seen again (a search re-run with other filters, another title or city that finds some of the same jobs, another visitor, or the 12-hour job-list cache) is not recomputed, with exactly the same score. A repeated search ranks about 15 times faster; what remains is the CV, whose embedding is never kept: it is used for its own search only.
 
 ### 7. Combined score
 
@@ -105,6 +107,8 @@ Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../
 | Ranking time (14 searches) | 78 s | 27 s |
 
 "Before" was the earlier method, which also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed, and two multilingual models gave no reliable gain.
+
+Reading one chunk per model run (needed for the embedding cache, see above) gives NDCG@10 0.56, 61% and 54%. The whole difference is one persona with no good matches at all (engineering manager), whose order of weak matches changed; there the full-precision model gives the same result as now. Across batch sizes 1 to 8, NDCG@10 varies between 0.56 and 0.57 and "High match" judged good between 52% and 55%, so differences this small are noise.
 
 ## Changing the ranking
 
