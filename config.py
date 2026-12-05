@@ -54,8 +54,9 @@ class Config:
 
     SERP_API_URL = os.getenv("SERP_API_URL", "https://serpapi.com/search.json")
     SERP_API_KEY = os.getenv("SERP_API_KEY", "")
-    # Hard ceiling on paid SerpAPI calls per UTC day, protecting the monthly quota from abuse
-    SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 300)
+    # Free plan: 250 searches/month plus prepaid extra credits. 50/day keeps a bot from draining the credits;
+    # past it, searches continue with the free sources.
+    SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 50)
 
     # Free key from https://developer.adzuna.com (the adzuna source is skipped without it)
     ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
