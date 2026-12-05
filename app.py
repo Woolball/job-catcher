@@ -146,6 +146,7 @@ def search_jobs():
             form_input["required_keywords"],
             form_input["exclude_keywords"],
             max_jobs=Config.MAX_JOBS_TO_RANK,
+            search_terms=form_input["search_terms"],
         )
         logger.info("Timing: fetch %.1fs, merge and rank %.1fs", fetched - started, time.monotonic() - fetched)
         if not ranked:
