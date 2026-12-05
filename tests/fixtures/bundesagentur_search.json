@@ -1,0 +1,47 @@
+{
+ "ergebnisliste": [
+  {
+   "stellenangebotsTitel": "Data-Analyst (m/w/d)",
+   "stellenlokationen": [
+    {
+     "adresse": {
+      "plz": "10629",
+      "ort": "Berlin",
+      "region": "BERLIN",
+      "land": "DEUTSCHLAND"
+     },
+     "breite": 52.502717762,
+     "laenge": 13.309178441
+    }
+   ],
+   "veroeffentlichungszeitraum": {
+    "von": "2026-12-01"
+   },
+   "aenderungsdatum": "2026-12-01T11:31:29.610",
+   "firma": "Dipl.-Ing. Gennadi Rouditser D.I.R.A. Arbeitsvermittlung & Unternehmensberatung",
+   "referenznummer": "10001-1003704716-S"
+  },
+  {
+   "stellenangebotsTitel": "Data Analyst (m/w/d) Data Analytics",
+   "stellenlokationen": [
+    {
+     "adresse": {
+      "plz": "10178",
+      "ort": "Berlin",
+      "region": "BERLIN",
+      "land": "DEUTSCHLAND"
+     },
+     "breite": 52.5210906,
+     "laenge": 13.4099785
+    }
+   ],
+   "veroeffentlichungszeitraum": {
+    "von": "2026-11-18"
+   },
+   "aenderungsdatum": "2026-12-01T07:03:32.620",
+   "firma": "Syncwork",
+   "referenznummer": "13644-309005-S"
+  }
+ ],
+ "maxErgebnisse": 2
+}

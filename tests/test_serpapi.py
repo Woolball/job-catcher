@@ -1,4 +1,5 @@
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -9,15 +10,16 @@ from src.fetchers import QuotaExceeded, serpapi
 COUNTRY = {"name": "Switzerland", "code": "ch"}
 
 
-def page(n, next_token=None):
+def page(n, size=10, next_token=None, posted="2 days ago"):
     jobs = [
         {
-            "title": f"Job {n}",
+            "title": f"Job {n}-{i}",
             "company_name": "Acme",
             "description": "desc",
-            "detected_extensions": {"posted_at": "2 days ago"},
-            "apply_options": [{"title": "LinkedIn", "link": f"https://linkedin.com/jobs/{n}"}],
+            "detected_extensions": {"posted_at": posted},
+            "apply_options": [{"title": "LinkedIn", "link": f"https://linkedin.com/jobs/{n}-{i}"}],
         }
+        for i in range(size)
     ]
     return {"jobs_results": jobs, "serpapi_pagination": {"next_page_token": next_token} if next_token else {}}
 
@@ -27,50 +29,52 @@ def clear_cache():
     cache._memory.clear()
 
 
-def test_fetch_paginates_caches_and_maps_columns(monkeypatch):
+def fake_pages(monkeypatch, pages):
     calls = []
 
     async def fake_get_page(session, params):
         calls.append(dict(params))
-        return page(len(calls), next_token="t" if len(calls) < 2 else None)
+        return pages[len(calls) - 1] if len(calls) <= len(pages) else None
 
     monkeypatch.setattr(serpapi, "_get_page", fake_get_page)
-    df = asyncio.run(serpapi.fetch_jobs(["data analyst"], COUNTRY, "", "week"))
+    return calls
+
+
+def test_paginates_and_normalises(monkeypatch):
+    calls = fake_pages(monkeypatch, [page(1, next_token="t"), page(2, size=4)])
+    jobs = asyncio.run(serpapi.search(None, "data analyst", COUNTRY, ""))
 
     assert len(calls) == 2 and "hl" not in calls[0] and calls[1]["next_page_token"] == "t"
-    assert list(df["title"]) == ["Job 1", "Job 2"]
-    assert df.iloc[0]["company"] == "Acme"
-    assert df.iloc[0]["apply_options"] == [{"publisher": "LinkedIn", "apply_link": "https://linkedin.com/jobs/1"}]
+    assert calls[0]["location"] == "Switzerland" and calls[0]["gl"] == "ch"
+    assert len(jobs) == 14
+    first = jobs[0]
+    assert first["source"] == "serpapi" and first["company"] == "Acme"
+    assert first["apply_options"] == [{"publisher": "LinkedIn", "apply_link": "https://linkedin.com/jobs/1-0"}]
 
-    asyncio.run(serpapi.fetch_jobs(["data analyst"], COUNTRY, "", "week"))
-    assert len(calls) == 2  # second identical search served from cache
+
+def test_stops_after_a_short_page(monkeypatch):
+    calls = fake_pages(monkeypatch, [page(1, size=7, next_token="t"), page(2)])
+    asyncio.run(serpapi.search(None, "x", COUNTRY, ""))
+    assert len(calls) == 1  # fewer than 10 results: there is no point paying for page 2
 
 
-def test_old_jobs_are_filtered_out(monkeypatch):
-    async def fake_get_page(session, params):
-        data = page(1)
-        data["jobs_results"][0]["detected_extensions"]["posted_at"] = "3 weeks ago"
-        return data
-
-    monkeypatch.setattr(serpapi, "_get_page", fake_get_page)
-    assert asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "week")).empty
+def test_empty_town_search_widens_to_the_country(monkeypatch):
+    calls = fake_pages(monkeypatch, [{"error": "Google hasn't returned any results for this query."}, page(1, size=3)])
+    jobs = asyncio.run(serpapi.search(None, "x", COUNTRY, "Tinytown"))
+    assert [c["location"] for c in calls] == ["Tinytown", "Switzerland"] and len(jobs) == 3
 
 
 def test_local_language_dates_are_read_from_plain_labels(monkeypatch):
-    async def fake_get_page(session, params):
-        data = page(1)
-        job = data["jobs_results"][0]
-        del job["detected_extensions"]
-        job["extensions"] = ["Vollzeit", "vor 19 Tagen"]
-        return data
-
-    monkeypatch.setattr(serpapi, "_get_page", fake_get_page)
-    assert asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "week")).empty  # 19 days old
-    cache._memory.clear()
-    assert len(asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "month"))) == 1
+    data = page(1, size=1)
+    raw = data["jobs_results"][0]
+    del raw["detected_extensions"]
+    raw["extensions"] = ["Vollzeit", "vor 19 Tagen"]
+    fake_pages(monkeypatch, [data])
+    (job,) = asyncio.run(serpapi.search(None, "x", COUNTRY, ""))
+    assert job["date_posted"][:10] == (datetime.now(UTC) - timedelta(days=19)).date().isoformat()
 
 
 def test_daily_budget_is_enforced(monkeypatch):
     monkeypatch.setattr(Config, "SERPAPI_DAILY_CALL_LIMIT", 0)
     with pytest.raises(QuotaExceeded):
-        asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "week"))
+        asyncio.run(serpapi._get_page(None, {}))

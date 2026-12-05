@@ -173,7 +173,9 @@ def calculate_elite_scores(cv_text, job_texts, top_n=100, boost_factor=1.5):
     return calculate_semantic_scores(reduced[0], reduced[1:])
 
 
-def rank_job_descriptions(jobs_df, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None):
+def rank_job_descriptions(
+    jobs_df, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None, max_jobs=150
+):
     """Score, sort and tier jobs by how well they match the CV and keywords."""
     if jobs_df.empty or "description" not in jobs_df.columns:
         logger.warning("Job DataFrame is empty or missing descriptions. Skipping ranking.")
@@ -186,12 +188,17 @@ def rank_job_descriptions(jobs_df, cv_text, preferred_keywords, required_keyword
     if jobs_df.empty:
         return jobs_df
 
+    cv_language = detect_language(cv_text)
+    jobs_df["tfidf_score"] = calculate_tfidf_scores(
+        cv_text, remove_stopwords(jobs_df["description"].tolist(), cv_language)
+    )
+    jobs_df["keyword_score"] = calculate_keyword_scores(preferred_keywords, jobs_df["description"].tolist())
+    if len(jobs_df) > max_jobs:  # cheap word-match pre-selection before the expensive semantic scores
+        jobs_df = jobs_df.nlargest(max_jobs, ["tfidf_score", "keyword_score"]).copy()
+
     descriptions = jobs_df["description"].tolist()
-    descriptions_no_stopwords = remove_stopwords(descriptions, detect_language(cv_text))
-    jobs_df["tfidf_score"] = calculate_tfidf_scores(cv_text, descriptions_no_stopwords)
     jobs_df["sbert_similarity"] = calculate_semantic_scores(cv_text, descriptions)
-    jobs_df["keyword_score"] = calculate_keyword_scores(preferred_keywords, descriptions)
-    jobs_df["elite_score"] = calculate_elite_scores(cv_text, descriptions_no_stopwords)
+    jobs_df["elite_score"] = calculate_elite_scores(cv_text, remove_stopwords(descriptions, cv_language))
     logger.debug("Max scores: %s", jobs_df[SCORE_COLUMNS].max().to_dict())
 
     for column, historical_max in HISTORICAL_MAX.items():

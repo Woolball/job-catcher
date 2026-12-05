@@ -1,5 +1,4 @@
 import asyncio
-import importlib
 import logging
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
@@ -10,6 +9,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from src.fetchers import QuotaExceeded
+from src.fetchers.aggregate import SOURCES, coverage_summary, fetch_jobs
 from src.ranking import rank_job_descriptions
 from src.utils import InputError, dump_ranked_jobs, process_job_dataframe, validate_and_clean_input
 
@@ -17,6 +17,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 Config.validate()
+logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
 
 app = Flask(__name__, template_folder=Config.TEMPLATE_FOLDER, static_folder=Config.STATIC_FOLDER)
 app.config.from_object(Config)
@@ -36,20 +37,6 @@ limiter = Limiter(
     storage_uri=Config.redis_url() or "memory://",
 )
 
-
-def load_fetcher(name):
-    """Import only the configured fetcher, so unused fetchers' dependencies are never needed."""
-    try:
-        module = importlib.import_module(f"src.fetchers.{name}")
-    except ModuleNotFoundError as e:
-        raise RuntimeError(f"Unknown or unavailable fetcher '{name}': {e}") from e
-    if not hasattr(module, "fetch_jobs"):
-        raise RuntimeError(f"Fetcher '{name}' has no fetch_jobs function")
-    logger.info("Using the %s job fetcher", name)
-    return module.fetch_jobs
-
-
-fetch_jobs = load_fetcher(Config.FETCHER_NAME)
 
 CSP = "; ".join(
     [
@@ -118,13 +105,15 @@ def search_jobs():
         if jobs_df.empty:
             return jsonify({"jobs": [], "message": "No jobs found 😔. Please try different terms or locations."})
 
-        jobs_df = process_job_dataframe(jobs_df)
+        merged = process_job_dataframe(jobs_df.copy())
+        logger.info("Coverage: %s", coverage_summary(jobs_df, merged))
         ranked = rank_job_descriptions(
-            jobs_df,
+            merged,
             form_input["cv_text"],
             form_input["preferred_keywords"],
             form_input["required_keywords"],
             form_input["exclude_keywords"],
+            max_jobs=Config.MAX_JOBS_TO_RANK,
         )
         if ranked.empty:
             return jsonify({"jobs": [], "message": "No jobs left after applying your exclusions."})

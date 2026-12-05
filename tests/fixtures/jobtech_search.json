@@ -1,0 +1,45 @@
+{
+ "total": {
+  "value": 2
+ },
+ "hits": [
+  {
+   "id": "31744536",
+   "headline": "Senior Data Analyst",
+   "employer": {
+    "name": "Robotify Sweden AB"
+   },
+   "workplace_address": {
+    "municipality": "Stockholm",
+    "region": "Stockholms län"
+   },
+   "description": {
+    "text": "Om uppdraget\nVi söker en erfaren Product Data Analyst-konsult till kundens Marketing-organisation, med fokus på Owned Channels. Du ser till att data om kundresor och kampanjer är tillförlitlig, mätbar och användbar. Uppdraget kombinerar hands-on dataanalys med validering av tracking, rapportering och performance monitoring, i nära samarbete med verksamhetsföreträdare, produktteam, utvecklare och andra dataspecialister.\nUppdraget är en tillfällig täckning inom Product Data Analyst-scopet. Du ska kunna onboarda snabbt, ta ansvar för ett befintligt analysområde och hålla validering, tracking och performance monitoring igång under hela perioden.\nDina ansvarsområden\nValidera produktionsdata och t"
+   },
+   "publication_date": "2026-11-17T20:55:05",
+   "application_details": {
+    "url": "https://www.starmatch.se/"
+   },
+   "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31744536"
+  },
+  {
+   "id": "31688651",
+   "headline": "Senior Data Analyst",
+   "employer": {
+    "name": "Eccera Professionals AB"
+   },
+   "workplace_address": {
+    "municipality": "Linköping",
+    "region": "Östergötlands län"
+   },
+   "description": {
+    "text": "Vi är specialister på bemanning och konsulttjänster inom IT och teknik – från lovande talanger och konsulter med bred kompetens till erfarna specialister med djup expertis.\n\nFör dig som kandidat innebär vi en trygg partner som erbjuder spännande uppdrag, personlig utveckling och nära kontakt med våra rådgivare. Vi ser till att du får rätt uppdrag för din kompetens och dina ambitioner – alltid med människan i centrum.\n\nFör våra kunder betyder det att vi är en pålitlig leverantör som snabbt kan matcha rätt kompetens med rätt behov. Utöver vår egen starka konsultorganisation har vi även ett utökat partnernätverk, vilket gör att vi kan erbjuda ännu större flexibilitet och bredd i leveransen.\n\nSa"
+   },
+   "publication_date": "2026-11-05T10:29:08",
+   "application_details": {
+    "url": "https://apply.recman.page/job_post.php?id=492242&apply_only&sub_id=1227&path=ams"
+   },
+   "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31688651"
+  }
+ ]
+}

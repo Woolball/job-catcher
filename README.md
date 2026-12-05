@@ -44,13 +44,28 @@ All settings are environment variables (see [`.env.example`](.env.example)); def
 | Variable | Purpose | Default |
 |---|---|---|
 | `SERP_API_KEY` | SerpApi key (required for the default fetcher) | — |
-| `FETCHER` | `serpapi` or `scraper` (experimental, `uv sync --extra scraper`) | `serpapi` |
+| `SOURCES` | Job sources to use, comma-separated (see below) | `serpapi,jobtech,bundesagentur,jobicy` |
 | `SERPAPI_DAILY_CALL_LIMIT` | Maximum paid API calls per day | `300` |
 | `REDIS_HOST` / `REDIS_PORT` | Optional Redis for shared cache and rate limits | empty / `6379` |
 | `CACHE_TTL_SECONDS` | How long identical searches are cached | `21600` (6 h) |
 | `DUMP_RESULTS` | Write ranked results to `data/dump_search.csv` (local debugging) | `false` |
 
-To experiment with the matching logic, see [`src/ranking.py`](src/ranking.py). To add a job source, add a module in `src/fetchers/` exposing `async def fetch_jobs(search_terms, country, location, interval)` that returns a DataFrame.
+To experiment with the matching logic, see [`src/ranking.py`](src/ranking.py).
+
+### Job sources
+
+| Source | Covers | Cost |
+|---|---|---|
+| `serpapi` | Google Jobs, most countries | Paid per call (SerpApi plan) |
+| `jobtech` | Sweden (Arbetsförmedlingen) | Free |
+| `bundesagentur` | Germany (Bundesagentur für Arbeit; unofficial API) | Free |
+| `jobicy` | Remote jobs open to the searched country | Free |
+
+All enabled sources run in parallel; a failing source is skipped, never fatal. Duplicates across sources are merged, keeping the fullest description and every apply link. Each search logs one `Coverage:` line (jobs per source, jobs only that source found), so you can see which sources earn their place.
+
+To add a source, add a module in [`src/fetchers/`](src/fetchers/__init__.py) with `NAME`, `supports(country)` and `async search(session, term, country, region)`, record a trimmed real response in `tests/fixtures/`, and add it to `QUICK`/`MATRIX` in `scripts/probe_sources.py`.
+
+`scripts/probe_sources.py` measures coverage and quality with real searches (`--paid` includes SerpApi). Its `--quick` mode runs weekly in GitHub Actions and fails if a free source breaks.
 
 ## Development
 

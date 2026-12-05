@@ -35,10 +35,6 @@ dependencies = [
     "striprtf>=0.0.26",
 ]
 
-[project.optional-dependencies]
-# Only needed for the experimental JobSpy-based fetcher (FETCHER=scraper)
-scraper = ["python-jobspy>=1.1.65"]
-
 [dependency-groups]
 dev = [
     "pytest>=8.3",

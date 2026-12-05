@@ -3,6 +3,7 @@ import io
 import logging
 import os
 from datetime import UTC, datetime, timedelta
+from html import unescape
 from urllib.parse import urlparse
 
 import docx
@@ -250,7 +251,7 @@ def devise_date_from_human_readable(jobs_df, human_readable_date_column_name, da
 
 def filter_jobs_by_date(jobs_df, day_interval, date_column_name):
     cutoff_date = datetime.now(UTC) - timedelta(days=day_interval)
-    dates = pd.to_datetime(jobs_df[date_column_name], errors="coerce", utc=True)
+    dates = pd.to_datetime(jobs_df[date_column_name], errors="coerce", utc=True, format="ISO8601")
     return jobs_df[dates >= cutoff_date].reset_index(drop=True)
 
 
@@ -298,17 +299,30 @@ def _is_safe_link(link):
     return isinstance(link, str) and link.lower().startswith(("https://", "http://"))
 
 
-def _merge_groups(keys, threshold=80):
-    """Group near-identical keys (fuzzy ratio >= threshold). Returns lists of row positions, first-seen order."""
-    similarity = rf_process.cdist(keys, keys, scorer=ratio, score_cutoff=threshold)
+def _merge_groups(titles, companies, threshold=85):
+    """Group ads that are the same job: same company key and near-identical titles (fuzzy ratio >= threshold).
+
+    Returns lists of row positions, in first-seen order.
+    """
+    similarity = rf_process.cdist(titles, titles, scorer=ratio, score_cutoff=threshold)
     groups, assigned = [], set()
-    for i in range(len(keys)):
+    for i in range(len(titles)):
         if i in assigned:
             continue
-        members = [j for j in similarity[i].nonzero()[0] if j not in assigned] or [i]
+        members = [j for j in similarity[i].nonzero()[0] if j not in assigned and companies[j] == companies[i]]
+        members = members or [i]
         assigned.update(members)
         groups.append(members)
     return groups
+
+
+def html_to_text(html):
+    """Plain text from a job ad's HTML: tags become spaces, entities are decoded."""
+    if not isinstance(html, str):
+        return ""
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", unescape(text)).strip()
 
 
 def process_job_dataframe(jobs_df):
@@ -316,7 +330,7 @@ def process_job_dataframe(jobs_df):
     if jobs_df.empty:
         return jobs_df
 
-    dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True)
+    dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True, format="ISO8601")
     jobs_df["date_posted"] = dates.fillna(pd.Timestamp.now(tz="UTC")).dt.strftime("%b %d")
     jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
     jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
@@ -326,24 +340,30 @@ def process_job_dataframe(jobs_df):
     ).str.strip()
     jobs_df["company"] = jobs_df["display_company"].apply(preprocess_text)
     jobs_df = jobs_df.reset_index(drop=True)
+    has_source = "source" in jobs_df.columns
 
-    # The same job is often listed on several boards: merge on title + first word of the company name
+    # The same job is often listed on several boards: merge ads with the same company (first word of its
+    # name, so "Acme AG" = "Acme") and a near-identical title
     first_word = jobs_df["display_company"].str.split().str[0].fillna("").apply(preprocess_text)
-    merge_keys = (jobs_df["title"] + " " + first_word).tolist()
 
     rows = []
-    for members in _merge_groups(merge_keys):
-        options = {}  # cleaned link -> publisher name, first one wins
+    for members in _merge_groups(jobs_df["title"].tolist(), first_word.tolist()):
+        options = {}  # cleaned link -> publisher name; one link per publisher, first one wins
         for position in members:
             for option in (
                 jobs_df.at[position, "apply_options"] if isinstance(jobs_df.at[position, "apply_options"], list) else []
             ):
                 link = option.get("apply_link")
                 if _is_safe_link(link) and not is_blocked_publisher(link):
-                    options.setdefault(clean_url(link), option.get("publisher") or extract_domain(link))
+                    publisher = option.get("publisher") or extract_domain(link)
+                    if publisher not in options.values():
+                        options.setdefault(clean_url(link), publisher)
         if options:
-            row = jobs_df.loc[members[0]].copy()
+            # Keep the copy with the fullest description; remember every source that listed the job
+            richest = max(members, key=lambda position: len(jobs_df.at[position, "description"]))
+            row = jobs_df.loc[richest].copy()
             row["apply_options"] = [{"publisher": publisher, "apply_link": link} for link, publisher in options.items()]
+            row["sources"] = sorted({jobs_df.at[position, "source"] for position in members}) if has_source else []
             rows.append(row)
 
     return pd.DataFrame(rows).reset_index(drop=True) if rows else jobs_df.iloc[0:0]

@@ -6,7 +6,12 @@ import pytest
 
 # Test settings must be in place before the app modules are imported.
 os.environ.update(
-    {"FETCHER": "serpapi", "SERP_API_KEY": "test-key", "REDIS_HOST": "", "SERPAPI_DAILY_CALL_LIMIT": "1000"}
+    {
+        "SOURCES": "serpapi,jobtech,bundesagentur,jobicy",
+        "SERP_API_KEY": "test-key",
+        "REDIS_HOST": "",
+        "SERPAPI_DAILY_CALL_LIMIT": "1000",
+    }
 )
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

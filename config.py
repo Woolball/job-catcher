@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -25,7 +26,9 @@ class Config:
 
     # --- Results ---
     RESULTS_WANTED = 50
-    NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 5)
+    # Ranking is the slow, memory-hungry step: beyond this many jobs, only the best word matches get ranked fully
+    MAX_JOBS_TO_RANK = _int("MAX_JOBS_TO_RANK", 150)
+    NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 3)  # SerpApi pages (10 jobs each, 1 paid call each) per title
     INTERVAL_MAPPING = {"month": 30, "week": 7, "3days": 3, "today": 1}
     # Low-quality or spammy job boards, matched against the link's domain
     EXCLUDED_JOB_PUBLISHERS = [
@@ -42,7 +45,9 @@ class Config:
     DUMP_FILE_NAME = os.path.join(DATA_FOLDER, "dump_search.csv")
 
     # --- Job retrieval ---
-    FETCHER_NAME = os.getenv("FETCHER", "serpapi").lower()
+    # Job sources, in src/fetchers/. Each only runs for the countries it covers; failures are isolated.
+    SOURCES = [s.strip() for s in os.getenv("SOURCES", "serpapi,jobtech,bundesagentur,jobicy").split(",") if s.strip()]
+    SOURCE_TIMEOUT_SECONDS = _int("SOURCE_TIMEOUT_SECONDS", 25)
     HTTP_TIMEOUT_SECONDS = _int("HTTP_TIMEOUT_SECONDS", 20)
 
     SERP_API_URL = os.getenv("SERP_API_URL", "https://serpapi.com/search.json")
@@ -53,7 +58,7 @@ class Config:
     # --- Cache & rate limiting (Redis optional; falls back to in-process memory) ---
     REDIS_HOST = os.getenv("REDIS_HOST", "")
     REDIS_PORT = _int("REDIS_PORT", 6379)
-    CACHE_TTL_SECONDS = _int("CACHE_TTL_SECONDS", 6 * 3600)
+    CACHE_TTL_SECONDS = _int("CACHE_TTL_SECONDS", 12 * 3600)
     SEARCH_RATE_LIMIT = os.getenv("SEARCH_RATE_LIMIT", "10 per minute;60 per day")
 
     @classmethod
@@ -62,9 +67,6 @@ class Config:
 
     @classmethod
     def validate(cls):
-        """Fail fast at startup when the selected fetcher is missing its credentials."""
-        required = {"serpapi": ("SERP_API_KEY", cls.SERP_API_KEY)}
-        if cls.FETCHER_NAME in required:
-            name, value = required[cls.FETCHER_NAME]
-            if not value:
-                raise RuntimeError(f"Environment variable {name} is required when FETCHER={cls.FETCHER_NAME}.")
+        """Warn at startup about sources that cannot work."""
+        if "serpapi" in cls.SOURCES and not cls.SERP_API_KEY:
+            logging.getLogger(__name__).error("SERP_API_KEY is not set: Google Jobs results are disabled")
