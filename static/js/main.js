@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const stages = [
             [0, 'Searching job boards…'],
             [7000, 'Merging duplicates…'],
-            [12000, hasCv ? 'Matching jobs to your CV…' : 'Ranking jobs by your keywords…'],
+            [12000, hasCv ? 'Matching jobs to your CV…' : 'Ranking jobs by your search words…'],
             [35000, 'Still working. Big searches can take up to a minute…'],
         ];
         stageTimers = stages.map(([delay, text]) => setTimeout(() => { searchStage.textContent = text; }, delay));
@@ -122,13 +122,13 @@ document.addEventListener('DOMContentLoaded', () => {
         stageTimers = [];
         searchProgress.hidden = true;
         searchStage.textContent = '';
-        newSearchButton.textContent = 'Back to Search';
+        newSearchButton.textContent = 'Back to search';
     }
 
     function setSearching(isSearching) {
         searchButton.disabled = isSearching;
         searchButton.setAttribute('aria-busy', String(isSearching));
-        searchButtonText.textContent = isSearching ? 'Searching…' : 'Search Jobs';
+        searchButtonText.textContent = isSearching ? 'Searching…' : 'Search jobs';
         searchSpinner.hidden = !isSearching;
     }
 
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 showError(data.error || 'Something went wrong. Please try again.');
             } else if (!data.jobs || data.jobs.length === 0) {
-                showMessage(data.message || 'No jobs found. Please try different keywords.');
+                showMessage(data.message || 'No jobs found. Try other job titles or a wider location.');
             } else {
                 displayResults(data.jobs);
             }

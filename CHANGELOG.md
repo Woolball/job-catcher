@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Clearer, more accurate page text: the search form says which CV files are accepted and what keywords do; "How it works" names every source and says how the ranking was tested; the FAQ explains each source's coverage and Google's daily limit, adds a tip to search in the local language, and the privacy section now mentions the per-visitor search limit, the hosting and the style files; error messages say what to do next.
+
 ## [1.1.0] - 2026-12-05
 
 Better matches, about a third less memory, and less computing per search, so the site runs comfortably on Render's 512 MB plan.

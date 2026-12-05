@@ -75,12 +75,12 @@
                             </h1>
 
                             <ul class="lead mb-4 list-unstyled">
-                                <li>Aggregates & matches jobs with your profile</li>
-                                <li>Better matches, less noise, more focus</li>
-                                <li>Searches several job sources across 100+ countries</li>
+                                <li>Searches several job sites at once</li>
+                                <li>Puts the jobs that fit your CV first</li>
+                                <li>Works in about 100 countries</li>
                             </ul>
                             <div class="banner-tag mb-3">
-                                private, independent, open-source
+                                free, private, open source
                             </div>
 
                         </div>
@@ -98,8 +98,8 @@
                                             <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                                         </div>
                                         <div class="form-floating mb-3 position-relative">
-                                            <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="Job Title(s)" maxlength="500" required>
-                                            <label for="search_terms">Up to 5 job titles, e.g. Product Manager, Event Planner</label>
+                                            <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="e.g. Product Manager, Event Planner" maxlength="500" required>
+                                            <label for="search_terms">Up to 5 job titles, separated by commas</label>
                                         </div>
                                         <div class="row g-2 mb-3">
                                             <!-- Country Selector with Search -->
@@ -139,20 +139,22 @@
                                         </div>
 
                                         <h5 class="mb-2">Add your CV for better matches</h5>
-                                        <p class="text-muted small mb-3">It's optional. Your CV is read in memory and never stored.</p>
+                                        <p class="text-muted small mb-3">Optional. PDF, Word (.docx), RTF or text, up to 2 MB. Your CV is read in memory and never stored.</p>
 
                                         <div class="form-floating mb-3">
                                             <input type="file" class="form-control" id="cv_file" name="cv_file" accept=".pdf,.docx,.rtf,.txt">
                                             <label for="cv_file">Upload CV</label>
                                         </div>
 
-                                        <h5 class="mb-2">Preferred keywords</h5>
+                                        <h5 class="mb-1">Preferred keywords</h5>
+                                        <p class="text-muted small mb-2">Jobs that mention these rank higher.</p>
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
                                             <label for="preferred_keywords">E.g. social research, senior manager</label>
                                         </div>
 
-                                        <h5 class="mb-2">Exclude keywords</h5>
+                                        <h5 class="mb-1">Exclude keywords</h5>
+                                        <p class="text-muted small mb-2">Jobs that mention these are hidden.</p>
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
                                             <label for="exclude_keywords">E.g. junior, internship</label>
@@ -162,7 +164,7 @@
                                         <div id="searchError" aria-live="assertive" aria-atomic="true"></div>
 
                                         <button type="submit" class="btn btn-primary w-100" id="searchButton">
-                                            <span id="searchButtonText">Search Jobs</span>
+                                            <span id="searchButtonText">Search jobs</span>
                                             <span id="searchSpinner" class="spinner-border spinner-border-sm ms-2" aria-hidden="true" hidden></span>
                                         </button>
                                     </form>
@@ -173,7 +175,7 @@
                                             <p class="search-progress-hint">This usually takes 10 to 60 seconds.</p>
                                         </div>
                                         <div id="jobResults" class="job-results-container"></div>
-                                        <button id="newSearchButton" class="btn btn-secondary w-100 mt-3">Back to Search</button>
+                                        <button id="newSearchButton" class="btn btn-secondary w-100 mt-3">Back to search</button>
                                     </div>
                                 </div>
                             </div>
@@ -187,35 +189,35 @@
                     <h2 class="text-center mb-4">How it works</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. With Job Catcher, I want to save you time by focusing on the most relevant jobs. Here's how:</p>
+                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. Job Catcher saves you time by showing the most relevant jobs first. Here's how:</p>
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-search fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Job Ad Retrieval</h4>
+                                        <h4 class="mb-0">1. Collect</h4>
                                     </div>
-                                    <p>Collects ads from several sources at once: Google Jobs, public employment services and remote-job boards.</p>
+                                    <p>Asks several sources at once: Google Jobs, Adzuna, the public job services of Sweden and Germany, and a remote-job board. The same job listed on several sites is shown once.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-diagram-3 fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Semantic Matching</h4>
+                                        <h4 class="mb-0">2. Compare with your CV</h4>
                                     </div>
-                                    <p>Matches your CV with each job ad using the <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a> <a href="https://www.sbert.net/" target="_blank" rel="noopener noreferrer">SBERT</a> model, which compares meaning rather than exact words.</p>
+                                    <p>A small AI model (<a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a>) compares the meaning of your CV with each ad, so it finds jobs that describe your experience in other words.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-list-check fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Traditional Matching</h4>
+                                        <h4 class="mb-0">3. Check your words</h4>
                                     </div>
-                                    <p>Checks which of your job titles and keywords each ad actually mentions.</p>
+                                    <p>Counts which of your job titles and keywords each ad mentions, with extra weight when the job's title is one you searched for.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-bar-chart-line fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">Scoring & Ranking</h4>
+                                        <h4 class="mb-0">4. Rank</h4>
                                     </div>
-                                    <p>Combines both into a final score, tuned on hundreds of expert-judged CV and job pairs, and ranks your best matches first.</p>
+                                    <p>Combines both into one score and shows your best matches first. The method was chosen by testing it on 14 real CVs and over 500 job ads, each rated for fit.</p>
                                 </div>
                             </div>
                         </div>
@@ -228,7 +230,7 @@
                     <h2 class="text-center mb-4">Support the Project</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job Catcher is a free, open-source project. Your support helps us maintain and improve the service for everyone.</p>
+                            <p class="lead text-center mb-5">Job Catcher is free and open source. Your support keeps it running and improving.</p>
                             <div class="row">
                                 <div class="col-md-4 mb-4">
                                     <div class="text-center mb-3">
@@ -237,7 +239,7 @@
                                     <h4 class="text-center">Donate</h4>
                                     <p class="text-center">Help with server and API costs</p>
                                     <div class="text-center">
-                                        <a href="https://donorbox.org/help-with-job-catcher-hosting-fees" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Make a Donation</a>
+                                        <a href="https://donorbox.org/help-with-job-catcher-hosting-fees" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Donate</a>
                                     </div>
                                 </div>
                                 <div class="col-md-4 mb-4">
@@ -296,8 +298,7 @@
 
         <footer class="py-3 bg-dark text-white">
             <div class="container text-center">
-                <p class="mb-0">&copy; 2024 Job Catcher. Licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="text-white">AGPL-3.0 License</a>.</p>
-                <p class="mb-0">You are free to use, modify and distribute this software under the same license. <a href="https://github.com/Woolball/job-catcher" target="_blank" rel="noopener noreferrer" class="text-white">Source code available on GitHub</a>.</p>
+                <p class="mb-0">&copy; 2024&ndash;2026 Job Catcher. Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer" class="text-white">AGPL-3.0 licence</a>: <a href="https://github.com/Woolball/job-catcher" target="_blank" rel="noopener noreferrer" class="text-white">source code on GitHub</a>.</p>
             </div>
         </footer>
 
@@ -322,10 +323,10 @@
                                 <div id="collapseSearchTips" class="accordion-collapse collapse show" aria-labelledby="headingSearchTips" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <ul>
-                                            <li>Broaden your search: enter several job titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>.</li>
-                                            <li>Don’t worry about getting some irrelevant results: we filter and rank them for you.</li>
-                                            <li>Upload your CV: it enables semantic matching, which makes the ranking more accurate.</li>
-                                            <li>Add preferred keywords that highlight your unique profile <em>(e.g. Agile methodologies, risk management, team leadership)</em>.</li>
+                                            <li>Enter several job titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>. Less relevant results are ranked lower, so a broad search is fine.</li>
+                                            <li>Outside English-speaking countries, add job titles in the local language too <em>(e.g. Pflegefachkraft in Germany)</em>: many ads are written only in that language.</li>
+                                            <li>Upload your CV: matching against it makes the ranking much more accurate.</li>
+                                            <li>Add preferred keywords that stand out in your profile <em>(e.g. agile, risk management, team leadership)</em>.</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -340,7 +341,14 @@
                                 </h2>
                                 <div id="collapseSources" class="accordion-collapse collapse" aria-labelledby="headingSources" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Job Catcher searches several sources at once, depending on your country: Google Jobs, which gathers listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter and Monster, as well as from company career pages; Adzuna; the public employment services of Sweden and Germany; and Jobicy for remote jobs. The same job listed on several sites is shown once, with a link to each site. Most job ads are available on Job Catcher the same day they’re posted online.</p>
+                                        <p>Job Catcher searches the sources that cover your country, all at once:</p>
+                                        <ul>
+                                            <li><strong>Google Jobs</strong>, which gathers ads from job boards such as LinkedIn, Indeed and Glassdoor and from company career pages, in about 100 countries. Job Catcher can run a limited number of Google searches a day; after that, the other sources are used.</li>
+                                            <li><strong>Adzuna</strong>, in 19 countries including the UK, the US, Australia and much of Europe.</li>
+                                            <li>The public job services of <strong>Sweden</strong> and <strong>Germany</strong>.</li>
+                                            <li><strong>Jobicy</strong> for remote jobs.</li>
+                                        </ul>
+                                        <p>The same job listed on several sites is shown once, with a link to each site.</p>
                                     </div>
                                 </div>
                             </div>
@@ -354,8 +362,8 @@
                                 </h2>
                                 <div id="collapseMultilingual" class="accordion-collapse collapse" aria-labelledby="headingMultilingual" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Yes, you can search for jobs and upload your CV in any language. The best matches will usually be in the same language as your CV.</p>
-                                        <p>The semantic matching works best in English, but in most cases the keyword matching makes up for it in other languages.</p>
+                                        <p>Yes: you can search and upload your CV in any language.</p>
+                                        <p>The AI model understands English best. To keep ads in other languages from being ranked lower just for their language, each language's ads are compared on a level footing. Keyword matching works the same in every language.</p>
                                     </div>
                                 </div>
                             </div>
@@ -371,13 +379,13 @@
                                     <div class="accordion-body">
                                         <p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
                                         <ul>
-                                            <li>Your CV is read in memory to score the results and discarded immediately. It is never saved.</li>
-                                            <li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Results may be cached for a few hours so repeated searches are faster.</li>
-                                            <li>Our server logs keep only technical information (e.g., number of search terms, country, errors) for a short time to keep the service running. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so we can fix it.</li>
-                                            <li>Job board icons are loaded from DuckDuckGo's icon service.</li>
+                                            <li>Your CV is read in memory to rank the results and discarded right away. It is never saved.</li>
+                                            <li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
+                                            <li>Your IP address is used only to limit how many searches one visitor can run (10 a minute, 60 a day), and is kept no longer than a day.</li>
+                                            <li>Server logs keep only technical information (e.g. number of job titles, country, errors) for a short time. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so it can be fixed.</li>
+                                            <li>The site is hosted by <a href="https://render.com/" target="_blank" rel="noopener noreferrer">Render</a> in Frankfurt. Page styles are loaded from jsDelivr, and job board icons from DuckDuckGo.</li>
                                         </ul>
-                                        <p>Job Catcher is an aggregator: it helps you find the best job matches based on your input. While we select and rank relevant job listings, we cannot guarantee the quality or validity of every ad; some may be expired or low quality.</p>
-                                        <p>Thank you for your understanding. We keep working to improve relevance and quality, and this compromise lets us offer a free, private and independent service.</p>
+                                        <p>Job Catcher collects and ranks ads from other sites. It can't check every ad: some may be expired or of low quality. Always check the details on the employer's or job board's site before applying.</p>
                                     </div>
                                 </div>
                             </div>

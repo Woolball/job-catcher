@@ -133,7 +133,7 @@ def search_jobs():
             fetch_jobs(form_input["search_terms"], form_input["country"], form_input["region"], form_input["interval"])
         )
         if not jobs:
-            return jsonify({"jobs": [], "message": "No jobs found 😔. Please try different terms or locations."})
+            return jsonify({"jobs": [], "message": "No jobs found 😔. Try other job titles or a wider location."})
 
         fetched = time.monotonic()
         merged = process_jobs(jobs)
@@ -150,7 +150,7 @@ def search_jobs():
         )
         logger.info("Timing: fetch %.1fs, merge and rank %.1fs", fetched - started, time.monotonic() - fetched)
         if not ranked:
-            return jsonify({"jobs": [], "message": "No jobs left after applying your exclusions."})
+            return jsonify({"jobs": [], "message": "No jobs left after hiding the ones with your excluded keywords."})
         if Config.DUMP_RESULTS:
             dump_ranked_jobs(ranked, Config.DUMP_FILE_NAME)
 
@@ -175,10 +175,13 @@ def search_jobs():
         return jsonify({"jobs": results})
     except QuotaExceeded:
         logger.error("Daily API budget reached")
-        return json_error("Job Catcher has reached its daily search limit. Please try again tomorrow 🙏", 503)
+        return json_error(
+            "Today's Google Jobs searches are used up, and the other sources found nothing for this search. Please try again tomorrow 🙏",
+            503,
+        )
     except Exception:
         logger.exception("Search failed")
-        return json_error("An unexpected error occurred while fetching jobs 🫤. Please try again later.", 500)
+        return json_error("Something went wrong while searching 🫤. Please try again later.", 500)
 
 
 @app.teardown_request
@@ -197,7 +200,7 @@ def handle_file_size_error(e):
 
 @app.errorhandler(429)
 def handle_rate_limit(e):
-    return json_error("Too many searches. Please wait a minute and try again.", 429)
+    return json_error("You've reached the search limit for now (10 a minute, 60 a day). Please try again later.", 429)
 
 
 @app.route("/healthz", methods=["GET"])
