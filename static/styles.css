@@ -14,7 +14,7 @@
 
     background: linear-gradient(to right, #6f42c1, #6610f2);
     width: 100%; /* Ensure full width on mobile */
-    overflow-x: hidden; /* Prevent horizontal overflow */
+    overflow-x: clip; /* no horizontal overflow; unlike "hidden", lets the results header stick on phones */
 }
 
 .banner-tag {
@@ -180,8 +180,8 @@ textarea.form-control {
     background-color: #fff;
     border: none;
     border-radius: 12px;
-    margin-bottom: 15px;
-    padding: 20px;
+    margin-bottom: 12px;
+    padding: 16px 18px;
     box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
     transition: box-shadow 0.3s ease, transform 0.3s ease;
     text-decoration: none;
@@ -199,18 +199,15 @@ textarea.form-control {
     margin-bottom: 0.5rem;
 }
 
-.tier-high {
-    color: #28a745; /* Strong green */
-}
-.tier-moderate {
-    color: #007bff; /* Lighter green/blue */
-}
-.tier-low {
-    color: #ff8c00; /* Light yellow/green */
-}
-.tier-irrelevant {
-    color: #6c757d; /* Grey */
-}
+/* Match tiers: badges on the cards, dots in the group headings (text colours pass WCAG AA on their backgrounds) */
+.tier-badge.tier-high { background: #e3f4e8; color: #1b6e30; }
+.tier-badge.tier-moderate { background: #e5efff; color: #0a53be; }
+.tier-badge.tier-low { background: #fff1de; color: #8f4a00; }
+.tier-badge.tier-irrelevant { background: #eef0f2; color: #495057; }
+.tier-dot.tier-high { background: #2f9e4f; }
+.tier-dot.tier-moderate { background: #3d7fe6; }
+.tier-dot.tier-low { background: #f08c00; }
+.tier-dot.tier-irrelevant { background: #adb5bd; }
 
 .job-card p {
     font-size: 1rem;
@@ -218,9 +215,16 @@ textarea.form-control {
 }
 
 .job-results-container {
-    max-height: max(300px, calc(100vh - 280px));
-    overflow-y: auto;
     padding: 4px;
+}
+
+/* On wide screens the results scroll inside the panel, under its header; on phones the panel grows with them
+   and the page scrolls, as a box scrolling inside a scrolling page is awkward on a touch screen */
+@media (min-width: 992px) {
+    .job-results-container {
+        max-height: max(320px, calc(100vh - 300px));
+        overflow-y: auto;
+    }
 }
 
 .job-card .btn {
@@ -637,18 +641,12 @@ main section[id] {
 }
 
 .search-progress .search-progress-spinner {
+    display: block;
+    margin: 0 auto;
     width: 2.75rem;
     height: 2.75rem;
     border-width: 0.3em;
     color: #6610f2;
-}
-
-.search-progress-stage {
-    margin: 1.25rem 0 0.25rem;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #343a40;
-    min-height: 1.6em; /* no jump when the text changes */
 }
 
 .search-progress-hint {
@@ -732,4 +730,206 @@ main section[id] {
 .btn-show-more:focus-visible {
     color: #520dc2;
     text-decoration: none;
+}
+
+/* Results header in the panel: what was searched, how many jobs, Edit search */
+.results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 4px 0.75rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid #eceef1;
+    background: #fff;
+}
+.results-summary {
+    min-width: 0;
+    line-height: 1.3;
+}
+.results-count {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #212529;
+}
+.results-query {
+    display: block;
+    font-size: 0.85rem;
+    color: #6c757d;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.edit-search {
+    flex-shrink: 0;
+    border-radius: 999px;
+    font-weight: 600;
+}
+@media (max-width: 991.98px) {
+    .results-header {
+        position: sticky;
+        top: 72px; /* right under the fixed navbar (72 px high on phones) */
+        z-index: 5;
+        padding-top: 0.75rem;
+    }
+}
+
+/* Group headings in the results list */
+.tier-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 1.1rem 4px 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #495057;
+}
+.tier-heading:first-child { margin-top: 0.25rem; }
+.tier-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.tier-heading-count {
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: #eef0f2;
+    color: #495057;
+}
+
+/* Job card: title and badge, then company · city · date */
+.job-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+.job-card .job-title {
+    min-width: 0;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.job-title a {
+    color: #212529;
+    text-decoration: none;
+}
+.job-title a:hover,
+.job-title a:focus-visible {
+    color: #6610f2;
+    text-decoration: underline;
+}
+.tier-badge {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.job-card p.job-meta {
+    margin: 0.2rem 0 0;
+    font-size: 0.875rem;
+    color: #6c757d;
+    overflow-wrap: anywhere;
+}
+.job-meta-sep {
+    margin: 0 0.4rem;
+    color: #adb5bd;
+}
+.job-links {
+    margin-top: 0.5rem;
+}
+.more-links {
+    vertical-align: middle;
+}
+
+/* Search progress checklist */
+.progress-steps {
+    display: inline-block;
+    margin: 1.25rem 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+.progress-steps li {
+    position: relative;
+    padding: 0.2rem 0 0.2rem 1.75rem;
+    font-size: 1rem;
+    color: #adb5bd;
+}
+.progress-steps li::before {
+    content: "";
+    position: absolute;
+    left: 0.2rem;
+    top: 0.55rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 2px solid #ced4da;
+}
+.progress-steps li.active {
+    color: #212529;
+    font-weight: 600;
+}
+.progress-steps li.active::before {
+    border-color: #6610f2;
+    background: radial-gradient(circle, #6610f2 40%, transparent 45%);
+}
+.progress-steps li.done {
+    color: #495057;
+}
+.progress-steps li.done::before {
+    content: "\2713";
+    top: 0.3rem;
+    width: auto;
+    height: auto;
+    border: none;
+    font-weight: 700;
+    color: #2f9e4f;
+}
+
+/* Job title counter under the titles field */
+.title-count {
+    min-height: 1.2em;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    color: #6c757d;
+    text-align: right;
+}
+.title-count.over {
+    color: #b02a37;
+    font-weight: 600;
+}
+
+/* Keyword fields, folded until wanted */
+.refine summary {
+    cursor: pointer;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #212529;
+    list-style: none;
+}
+.refine summary::-webkit-details-marker { display: none; }
+.refine summary::before {
+    content: "\203A";
+    display: inline-block;
+    width: 1rem;
+    font-weight: 700;
+    color: #6610f2;
+    transition: transform 0.15s ease;
+}
+.refine[open] summary::before { transform: rotate(90deg); }
+.refine-optional,
+.refine-count {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: #6c757d;
 }

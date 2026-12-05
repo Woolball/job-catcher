@@ -162,6 +162,8 @@ def search_jobs():
                 "display_title": job["display_title"],
                 "display_company": job["display_company"],
                 "date_posted": job["date_posted"],
+                "posted_at": job["posted_at"],
+                "location": job["display_location"],
                 "combined_score": job["combined_score"],
                 "tier": job["tier"],
                 "apply_options": job["apply_options"],

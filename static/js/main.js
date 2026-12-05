@@ -8,10 +8,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchError = document.getElementById('searchError');
     const resultsSection = document.getElementById('resultsSection');
     const searchProgress = document.getElementById('searchProgress');
-    const searchStage = document.getElementById('searchStage');
+    const progressSteps = Array.from(document.querySelectorAll('#progressSteps li'));
+    const rankStep = document.getElementById('rankStep');
+    const progressHint = document.getElementById('progressHint');
+    const cancelSearchButton = document.getElementById('cancelSearchButton');
+    const resultsHeader = document.getElementById('resultsHeader');
+    const resultsCount = document.getElementById('resultsCount');
+    const resultsQuery = document.getElementById('resultsQuery');
+    const editSearchButton = document.getElementById('editSearchButton');
     const jobResults = document.getElementById('jobResults');
-    const newSearchButton = document.getElementById('newSearchButton');
     const fileInput = document.getElementById('cv_file');
+    const searchTerms = document.getElementById('search_terms');
+    const titleCount = document.getElementById('titleCount');
+    const refine = document.getElementById('refine');
+    const refineCount = document.getElementById('refineCount');
+    const refineInputs = Array.from(refine.querySelectorAll('input'));
+    const MAX_TITLES = 5;
     const navbar = document.querySelector('.navbar');
     const navMenu = document.getElementById('navbarNav');
 
@@ -92,8 +104,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = el('div', `alert alert-${kind}`, message);
         box.setAttribute('role', 'status');
         jobResults.replaceChildren(box);
+        showHeader('No jobs');
         showResultsArea();
         scrollToCard();
+    }
+
+    // --- Results header: what was searched, how many jobs, and a way back to the form ---
+
+    function searchSummary() {
+        const titles = searchTerms.value.split(',').map(t => t.trim()).filter(Boolean);
+        const country = countrySelect.selectedOptions[0];
+        const region = document.getElementById('region').value;
+        const parts = [titles.length > 1 ? `${titles[0]} +${titles.length - 1}` : titles[0]];
+        if (region) parts.push(region);
+        if (country && country.value) parts.push(country.textContent.trim());
+        return parts.filter(Boolean).join(' · ');
+    }
+
+    function showHeader(countText) {
+        resultsCount.textContent = countText;
+        resultsQuery.textContent = searchSummary();
+        resultsHeader.hidden = false;
     }
 
     // --- Progress feedback while a search runs (10-60 s) ---
@@ -102,17 +133,27 @@ document.addEventListener('DOMContentLoaded', () => {
     let stageTimers = [];
     let searchController = null;
 
+    function setStep(active) {
+        progressSteps.forEach((step, i) => {
+            step.classList.toggle('done', i < active);
+            step.classList.toggle('active', i === active);
+            if (i === active) step.setAttribute('aria-current', 'step');
+            else step.removeAttribute('aria-current');
+        });
+    }
+
     function startProgress(hasCv) {
-        const stages = [
-            [0, 'Searching job boards…'],
-            [7000, 'Merging duplicates…'],
-            [12000, hasCv ? 'Matching jobs to your CV…' : 'Ranking jobs by your keywords…'],
-            [35000, 'Still working. Big searches can take up to a minute…'],
+        rankStep.textContent = hasCv ? 'Matching jobs to your CV' : 'Ranking jobs by your keywords';
+        progressHint.textContent = 'This usually takes 10 to 60 seconds.';
+        setStep(0);
+        stageTimers = [
+            setTimeout(() => setStep(1), 7000),
+            setTimeout(() => setStep(2), 12000),
+            setTimeout(() => { progressHint.textContent = 'Still working: big searches can take up to a minute.'; }, 35000),
         ];
-        stageTimers = stages.map(([delay, text]) => setTimeout(() => { searchStage.textContent = text; }, delay));
         jobResults.replaceChildren();
+        resultsHeader.hidden = true;
         searchProgress.hidden = false;
-        newSearchButton.textContent = 'Cancel search';
         showResultsArea();
         scrollToCard();
     }
@@ -121,8 +162,6 @@ document.addEventListener('DOMContentLoaded', () => {
         stageTimers.forEach(clearTimeout);
         stageTimers = [];
         searchProgress.hidden = true;
-        searchStage.textContent = '';
-        newSearchButton.textContent = 'Back to search';
     }
 
     function setSearching(isSearching) {
@@ -136,6 +175,11 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         if (searchController) return; // a search is already running
         clearError();
+        if (titleList().length > MAX_TITLES) {
+            showError(`Please enter at most ${MAX_TITLES} job titles.`);
+            searchTerms.focus();
+            return;
+        }
 
         const file = fileInput.files[0];
         if (file && !/\.(pdf|docx|rtf|txt)$/i.test(file.name)) {
@@ -185,6 +229,22 @@ document.addEventListener('DOMContentLoaded', () => {
         'Tiny maybe': 'tier-low',
         'Low match': 'tier-irrelevant',
     };
+    // Tiers are given by rank within the search (src/ranking.py TIER_CUTS)
+    const TIER_HELP = 'Tags are given by rank within this search: High match = top 10%, Mid match = next 25%, '
+        + 'Tiny maybe = next 35%, Low match = the rest. Equal scores share the better tag.';
+    const VISIBLE_LINKS = 3; // more apply links fold under "+N more"
+
+    // "Today", "Yesterday", "3 days ago"; older ads by date. Nothing when the source gave no date.
+    function relativeDate(iso) {
+        const date = iso ? new Date(iso) : null;
+        if (!date || Number.isNaN(date.getTime())) return '';
+        const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+        if (days <= 0) return 'Today';
+        if (days === 1) return 'Yesterday';
+        if (days < 30) return `${days} days ago`;
+        return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
 
     function applyLinkItem(option) {
         const url = safeUrl(option.apply_link);
@@ -249,25 +309,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function jobCard(job, index) {
-        const card = el('div', 'list-group-item job-card');
-
-        const top = el('div', 'd-flex justify-content-between align-items-start gap-2');
-        top.append(el('h5', 'mb-1', job.display_title), el('small', 'text-nowrap', job.date_posted));
-
-        const middle = el('div', 'd-flex justify-content-between align-items-start gap-2');
-        middle.append(el('p', 'mb-1', job.display_company), el('small', `text-nowrap ${TIER_CLASSES[job.tier] || ''}`, job.tier));
-
-        card.append(top, middle);
-        [matchedTerms(job.matched_terms), jobDescription(job.display_description, `job-description-${index}`)]
-            .filter(Boolean)
-            .forEach(part => card.append(part));
+        const card = el('article', 'job-card');
 
         // Some sources require a credit on each of their ads (Adzuna: the word "Adzuna", at least 116x23 px, linking
         // to its local site). When the ad's apply link already is that link, it carries the credit, saving a line.
         const credits = (job.attribution || []).map(credit => ({ ...credit, url: safeUrl(credit.url) })).filter(c => c.url);
         const hostOf = url => url.hostname.replace(/^www\./, '');
-        const links = el('ul', 'list-inline mb-0');
         const credited = new Set();
+        const items = [];
         (job.apply_options || []).forEach(option => {
             const item = applyLinkItem(option);
             if (!item) return;
@@ -277,11 +326,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 link.classList.add('credit-link');
                 credited.add(credit);
             }
+            items.push({ item, href: link.href, required: Boolean(credit) });
+        });
+
+        // Title (opens the first apply link) and match badge
+        const head = el('div', 'job-card-head');
+        const title = el('h3', 'job-title');
+        if (items.length) {
+            const link = el('a', null, job.display_title);
+            link.href = items[0].href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            title.append(link);
+        } else {
+            title.textContent = job.display_title;
+        }
+        const badge = el('span', `tier-badge ${TIER_CLASSES[job.tier] || ''}`, job.tier);
+        badge.title = TIER_HELP;
+        head.append(title, badge);
+
+        // Company · city · when
+        const meta = el('p', 'job-meta');
+        [job.display_company, job.location, relativeDate(job.posted_at)].filter(Boolean).forEach((part, i) => {
+            if (i) meta.append(el('span', 'job-meta-sep', '·'));
+            meta.append(el('span', null, part));
+        });
+
+        card.append(head, meta);
+        [matchedTerms(job.matched_terms), jobDescription(job.display_description, `job-description-${index}`)]
+            .filter(Boolean)
+            .forEach(part => card.append(part));
+
+        // Apply links: the first few (and any that carries a required credit), the rest under "+N more"
+        const links = el('ul', 'list-inline mb-0 job-links');
+        const folded = [];
+        items.forEach(({ item, required }, i) => {
+            if (i >= VISIBLE_LINKS && !required) {
+                item.hidden = true;
+                folded.push(item);
+            }
             links.append(item);
         });
-        const linksWrapper = el('div', 'mt-2');
-        linksWrapper.append(links);
-        card.append(linksWrapper);
+        if (folded.length) {
+            const more = el('button', 'btn-show-more more-links', `+${folded.length} more`);
+            more.type = 'button';
+            more.setAttribute('aria-label', `Show ${folded.length} more places to apply`);
+            more.addEventListener('click', () => {
+                folded.forEach(item => { item.hidden = false; });
+                more.parentElement.remove();
+            });
+            const moreItem = el('li', 'list-inline-item');
+            moreItem.append(more);
+            links.append(moreItem);
+        }
+        if (items.length) card.append(links);
 
         credits.filter(credit => !credited.has(credit)).forEach(credit => {
             const link = el('a', 'source-credit', credit.label);
@@ -293,9 +391,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return card;
     }
 
+    // Job cards under small headings per match tier ("High match 5")
     function displayResults(jobs) {
-        jobResults.replaceChildren(...jobs.map(jobCard));
+        const counts = jobs.reduce((acc, job) => ({ ...acc, [job.tier]: (acc[job.tier] || 0) + 1 }), {});
+        const nodes = [];
+        jobs.forEach((job, index) => {
+            if (index === 0 || job.tier !== jobs[index - 1].tier) {
+                const heading = el('h4', 'tier-heading');
+                heading.title = TIER_HELP;
+                heading.append(el('span', `tier-dot ${TIER_CLASSES[job.tier] || ''}`), el('span', null, job.tier),
+                    el('span', 'tier-heading-count', counts[job.tier]));
+                nodes.push(heading);
+            }
+            nodes.push(jobCard(job, index));
+        });
+        jobResults.replaceChildren(...nodes);
         jobResults.scrollTop = 0;
+        showHeader(`${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`);
         showResultsArea();
         scrollToCard();
         history.pushState({ showResults: true }, '', '#results');
@@ -306,11 +418,38 @@ document.addEventListener('DOMContentLoaded', () => {
         else showForm();
     });
 
-    newSearchButton.addEventListener('click', () => {
+    cancelSearchButton.addEventListener('click', () => {
         if (searchController) searchController.abort();
         showForm();
         scrollToCard();
     });
+
+    editSearchButton.addEventListener('click', () => {
+        showForm();
+        scrollToCard();
+        searchTerms.focus({ preventScroll: true });
+    });
+
+    // --- Form helpers: job title counter, keyword section ---
+
+    function titleList() {
+        return searchTerms.value.split(',').map(t => t.trim()).filter(Boolean);
+    }
+
+    function updateTitleCount() {
+        const count = titleList().length;
+        titleCount.textContent = count ? `${count} of ${MAX_TITLES} job titles` : '';
+        if (count > MAX_TITLES) titleCount.textContent = `${count} of ${MAX_TITLES}: please remove ${count - MAX_TITLES}`;
+        titleCount.classList.toggle('over', count > MAX_TITLES);
+    }
+    searchTerms.addEventListener('input', updateTitleCount);
+
+    // Show how many keyword fields are filled while the section is folded
+    function updateRefineCount() {
+        const filled = refineInputs.filter(input => input.value.trim()).length;
+        refineCount.textContent = filled ? ` · ${filled} set` : '';
+    }
+    refineInputs.forEach(input => input.addEventListener('input', updateRefineCount));
 
     // --- Navigation ---
 

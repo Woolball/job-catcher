@@ -74,6 +74,12 @@ def _display_name(value):
     return (value if isinstance(value, str) and value else "Unknown").strip()
 
 
+def _display_location(location) -> str:
+    """The first part of a place ("Zürich, ZH, Schweiz" -> "Zürich"), short enough for one line of a job card."""
+    first = str(location or "").split(",")[0].strip()
+    return first if len(first) <= 40 else first[:39].rstrip() + "…"
+
+
 def process_jobs(jobs: list[dict]) -> list[dict]:
     """Normalise text, merge duplicate ads (keeping every apply link) and drop ads with no usable link.
 
@@ -86,7 +92,10 @@ def process_jobs(jobs: list[dict]) -> list[dict]:
     cleaned = []
     for raw in jobs:
         job = dict(raw)
-        job["date_posted"] = (parse_date(raw.get("date_posted")) or now).strftime("%b %d")
+        posted = parse_date(raw.get("date_posted"))
+        job["date_posted"] = (posted or now).strftime("%b %d")
+        job["posted_at"] = posted.isoformat() if posted else None  # the page shows "3 days ago"; unknown: nothing
+        job["display_location"] = _display_location(raw.get("location"))
         job["display_title"] = _display_name(raw.get("title"))
         job["display_company"] = _display_name(raw.get("company")).title()
         job["title"] = preprocess_text(job["display_title"])

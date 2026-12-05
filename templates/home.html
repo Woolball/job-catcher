@@ -69,7 +69,7 @@
             <section class="bg-gradient-purple text-white py-5 hero-section" id="hero">
                 <div class="container">
                     <div class="row align-items-center">
-                        <div class="col-lg-6 mb-5 mb-lg-0" id="hero-left">
+                        <div class="col-lg-5 mb-5 mb-lg-0" id="hero-left">
                             <h1 class="display-4 fw-bold mb-3" id="heroHeading">
                                 Job Catcher
                             </h1>
@@ -84,7 +84,7 @@
                             </div>
 
                         </div>
-                        <div class="col-lg-6">
+                        <div class="col-lg-7">
                             <div class="card" id="search">
                                 <div class="card-body">
                                     <form id="jobSearchForm">
@@ -100,6 +100,7 @@
                                         <div class="form-floating mb-3 position-relative">
                                             <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="e.g. Product Manager, Event Planner" maxlength="500" required>
                                             <label for="search_terms">Up to 5 job titles, separated by commas</label>
+                                            <div id="titleCount" class="title-count" aria-live="polite"></div>
                                         </div>
                                         <div class="row g-2 mb-3">
                                             <!-- Country Selector with Search -->
@@ -146,19 +147,22 @@
                                             <label for="cv_file">Upload CV</label>
                                         </div>
 
-                                        <h5 class="mb-1">Preferred keywords</h5>
-                                        <p class="text-muted small mb-2">Boost listings that mention these terms.</p>
-                                        <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
-                                            <label for="preferred_keywords">E.g. social research, senior manager</label>
-                                        </div>
+                                        <details class="refine mb-3" id="refine">
+                                            <summary>Refine with keywords <span class="refine-optional">(optional)</span><span id="refineCount" class="refine-count"></span></summary>
+                                            <h5 class="mb-1 mt-3">Preferred keywords</h5>
+                                            <p class="text-muted small mb-2">Boost listings that mention these terms.</p>
+                                            <div class="form-floating mb-3">
+                                                <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
+                                                <label for="preferred_keywords">E.g. social research, senior manager</label>
+                                            </div>
 
-                                        <h5 class="mb-1">Exclude keywords</h5>
-                                        <p class="text-muted small mb-2">Hide listings that mention these terms.</p>
-                                        <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
-                                            <label for="exclude_keywords">E.g. junior, internship</label>
-                                        </div>
+                                            <h5 class="mb-1">Exclude keywords</h5>
+                                            <p class="text-muted small mb-2">Hide listings that mention these terms.</p>
+                                            <div class="form-floating mb-1">
+                                                <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
+                                                <label for="exclude_keywords">E.g. junior, internship</label>
+                                            </div>
+                                        </details>
 
                                         <!-- Errors are shown here (announced by screen readers) -->
                                         <div id="searchError" aria-live="assertive" aria-atomic="true"></div>
@@ -169,13 +173,26 @@
                                         </button>
                                     </form>
                                     <div id="resultsSection" hidden>
+                                        <div id="resultsHeader" class="results-header" hidden>
+                                            <div class="results-summary" role="status">
+                                                <span id="resultsCount" class="results-count"></span>
+                                                <span id="resultsQuery" class="results-query"></span>
+                                            </div>
+                                            <button type="button" id="editSearchButton" class="btn btn-sm btn-outline-primary edit-search">
+                                                <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit search
+                                            </button>
+                                        </div>
                                         <div id="searchProgress" class="search-progress" hidden>
                                             <div class="spinner-border search-progress-spinner" aria-hidden="true"></div>
-                                            <p id="searchStage" class="search-progress-stage" role="status" aria-live="polite"></p>
-                                            <p class="search-progress-hint">This usually takes 10 to 60 seconds.</p>
+                                            <ol id="progressSteps" class="progress-steps" aria-live="polite">
+                                                <li>Searching job sources</li>
+                                                <li>Merging duplicate listings</li>
+                                                <li id="rankStep">Matching jobs to your CV</li>
+                                            </ol>
+                                            <p id="progressHint" class="search-progress-hint">This usually takes 10 to 60 seconds.</p>
+                                            <button type="button" id="cancelSearchButton" class="btn btn-outline-secondary btn-sm mt-3">Cancel search</button>
                                         </div>
                                         <div id="jobResults" class="job-results-container"></div>
-                                        <button id="newSearchButton" class="btn btn-secondary w-100 mt-3">Back to search</button>
                                     </div>
                                 </div>
                             </div>

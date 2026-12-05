@@ -66,3 +66,23 @@ def test_publisher_helpers():
     assert extract_domain("https://careers.acme.com/x") == "Acme"
     assert is_blocked_publisher("https://ch.jooble.org/job/1")
     assert not is_blocked_publisher("https://lottery.example/jobs/1")  # 'otta' is blocked, but only as a whole label
+
+
+def test_process_jobs_gives_the_page_a_short_place_and_the_exact_posting_time():
+    jobs = rows(
+        {
+            "title": ["Data Analyst", "Chef"],
+            "company": ["Acme", "Bistro"],
+            "location": ["Zürich, ZH, Schweiz", None],
+            "description": ["SQL", "Cooking"],
+            "date_posted": ["2026-12-01T08:00:00+00:00", None],
+            "apply_options": [
+                [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
+                [{"publisher": "Bistro", "apply_link": "https://bistro.example/jobs/2"}],
+            ],
+        }
+    )
+    by_title = {job["display_title"]: job for job in process_jobs(jobs)}
+    assert by_title["Data Analyst"]["display_location"] == "Zürich"
+    assert by_title["Data Analyst"]["posted_at"].startswith("2026-12-01T08:00")
+    assert by_title["Chef"]["display_location"] == "" and by_title["Chef"]["posted_at"] is None
