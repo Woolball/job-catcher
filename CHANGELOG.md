@@ -57,3 +57,6 @@ The first stable release: Job Catcher now searches several job sources at once, 
 - CVs are processed in memory and never saved; previously they were written to an `uploads/` folder. Uploaded files are checked by their content, not their name.
 - Error messages from job sources never include API keys.
 - Per-visitor search limits now also apply per day (default 10 a minute and 60 a day), and the form fields have length limits.
+
+[Unreleased]: https://github.com/Woolball/job-catcher/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Woolball/job-catcher/releases/tag/v1.0.0
