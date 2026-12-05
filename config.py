@@ -27,6 +27,8 @@ class Config:
     # --- Results ---
     RESULTS_WANTED = 50
     # Ranking is the slow, memory-hungry step: beyond this many jobs, only the best word matches get ranked fully
+    EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "minilm-int8")  # see src/ranking.py EMBEDDING_MODELS
+    MAX_CONCURRENT_RANKINGS = _int("MAX_CONCURRENT_RANKINGS", 1)  # searches waiting run their ranking in turn
     MAX_JOBS_TO_RANK = _int("MAX_JOBS_TO_RANK", 150)
     NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 3)  # SerpApi pages (10 jobs each, 1 paid call each) per title
     INTERVAL_MAPPING = {"month": 30, "week": 7, "3days": 3, "today": 1}

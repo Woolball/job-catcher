@@ -95,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'High match': 'tier-high',
         'Mid match': 'tier-moderate',
         'Tiny maybe': 'tier-low',
-        'Irrelevant': 'tier-irrelevant',
+        'Low match': 'tier-irrelevant',
     };
 
     function applyLinkItem(option) {

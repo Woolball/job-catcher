@@ -43,7 +43,7 @@ def test_rank_orders_relevant_jobs_first():
     ranked = rank_job_descriptions(JOBS.copy(), CV, ["python", "developer"])
     assert list(ranked["title"])[-1] == "pastry chef"
     assert ranked["combined_score"].is_monotonic_decreasing
-    assert set(ranked["tier"].astype(str)) <= {"High match", "Mid match", "Tiny maybe", "Irrelevant"}
+    assert set(ranked["tier"].astype(str)) <= {"High match", "Mid match", "Tiny maybe", "Low match"}
 
 
 def test_rank_applies_exclusions_and_handles_empty_results():
@@ -61,12 +61,19 @@ def test_keywords_match_whole_words_only():
     assert list(kept["description"]) == ["international role"]
 
 
-def test_elite_keywords_use_two_word_phrases():
-    from src.ranking import _reduce_to_terms
+def test_tiers_follow_rank_within_the_search():
+    from src.ranking import assign_tiers
 
-    assert _reduce_to_terms("senior project management role", {"project management", "role"}) == (
-        "project management role"
-    )
+    tiers = assign_tiers([0.9 - i / 100 for i in range(20)])
+    assert tiers[:2] == ["High match"] * 2 and tiers[2] == "Mid match"
+    assert tiers[-1] == "Low match" and assign_tiers([]) == []
+    assert assign_tiers([0.5, 0.5, 0.5]) == ["High match"] * 3  # ties share the better tier
+
+
+def test_large_result_sets_are_preselected_by_word_match():
+    jobs = pd.DataFrame({"title": ["x"] * 5, "description": ["python developer"] * 2 + ["pastry chef"] * 3})
+    ranked = rank_job_descriptions(jobs, CV, ["python"], max_jobs=2)
+    assert len(ranked) == 2 and set(ranked["description"]) == {"python developer"}
 
 
 def test_rank_skips_invalid_input():
