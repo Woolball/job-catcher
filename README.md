@@ -8,7 +8,7 @@ Job Catcher is a web application that allows users to rank job postings based on
 **See the live website: https://job-catcher.onrender.com/**
 
 ## Features
-- **Job Aggregator**: Uses Google’s job search API to gather listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter, Monster, and more, as well as from company career pages.
+- **Job Aggregator**: Searches several sources in parallel (Google Jobs via SerpApi, Adzuna, the public job services of Sweden and Germany, and Jobicy for remote jobs) and merges ads listed on several sites.
 - **Matching**: Reranks the results by how well each ad fits the CV: the search words found in the ad, plus semantic similarity between CV and ad (a sentence-transformers model, int8, run with ONNX Runtime). Tuned and checked on a judged test set; see [eval/README.md](eval/README.md).
 - **Web Interface**: A simple, private web interface. No accounts, no tracking.
 
@@ -31,7 +31,7 @@ Open http://127.0.0.1:5000. Job ads are retrieved through [SerpApi](https://serp
 - **CV (optional):** PDF, DOCX, RTF or TXT, up to 2 MB. It is read in memory and never stored.
 - **Preferred / exclude keywords:** boost or remove jobs containing these terms.
 
-Results show the top 50 jobs, each tagged High match (top 10%), Mid match, Tiny maybe or Low match by its rank in the search.
+Results show the top 50 jobs, each tagged High match (top 10%), Mid match, Tiny maybe or Low match by its rank in the search, with an excerpt of the ad and up to 5 "why it matched" terms: CV words and phrases found in the ad (computed in [`src/explain.py`](src/explain.py)).
 
 ## Configuration
 
@@ -46,6 +46,7 @@ All settings are environment variables (see [`.env.example`](.env.example)); def
 | `REDIS_HOST` / `REDIS_PORT` | Optional Redis for shared cache and rate limits | empty / `6379` |
 | `CACHE_TTL_SECONDS` | How long identical searches are cached | `21600` (6 h) |
 | `DUMP_RESULTS` | Write ranked results to `data/dump_search.csv` (local debugging) | `false` |
+| `SITE_URL` | Public address used in the canonical link, sharing tags and `/sitemap.xml` | `https://job-catcher.onrender.com` |
 
 To experiment with the matching logic, see [`src/ranking.py`](src/ranking.py).
 

@@ -1,20 +1,27 @@
 import asyncio
 import logging
+import os
+from xml.sax.saxutils import escape
 
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
+from src.explain import matched_terms
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.ranking import rank_job_descriptions
-from src.utils import InputError, dump_ranked_jobs, process_job_dataframe, validate_and_clean_input
+from src.utils import InputError, dump_ranked_jobs, excerpt, process_job_dataframe, validate_and_clean_input
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+# Public address of the site, used in the canonical link, social-sharing tags and the sitemap
+SITE_URL = os.environ.get("SITE_URL", "https://job-catcher.onrender.com").rstrip("/")
+DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
 
 Config.validate()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
@@ -70,7 +77,7 @@ def index():
     country_hint = request.headers.get("CF-IPCountry", "").upper()
     if not (len(country_hint) == 2 and country_hint.isalpha()) or country_hint in ("XX", "T1"):
         country_hint = ""
-    return render_template("home.html", country_hint=country_hint)
+    return render_template("home.html", country_hint=country_hint, site_url=SITE_URL)
 
 
 def json_error(message, status):
@@ -123,6 +130,12 @@ def search_jobs():
         columns = ["display_title", "display_company", "date_posted", "combined_score", "tier", "apply_options"]
         top = ranked[columns].head(Config.RESULTS_WANTED).copy()
         top["tier"] = top["tier"].astype(str)
+        top["display_description"] = (
+            ranked["display_description"].head(Config.RESULTS_WANTED).apply(lambda t: excerpt(t, DESCRIPTION_CHARS))
+            if "display_description" in ranked.columns
+            else ""
+        )
+        top["matched_terms"] = matched_terms(form_input["cv_text"], ranked["description"].head(len(top)).tolist())
         if "sources" in ranked.columns:
             country = form_input["country"]
             top["attribution"] = (
@@ -157,6 +170,17 @@ def health_check():
 @app.route("/robots.txt")
 def robots_txt():
     return send_from_directory(app.static_folder, "robots.txt")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{escape(SITE_URL)}/</loc><changefreq>weekly</changefreq></url>\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,10 @@ def fake_jobs():
         {
             "title": ["Data Analyst", MALICIOUS],
             "company": ["Acme", "Evil Corp"],
-            "description": ["sql dashboards python reporting", "nothing relevant here"],
+            "description": [
+                "Build SQL dashboards in Python.\nReporting to the CFO. " + "More details. " * 200,
+                MALICIOUS,
+            ],
             "date_posted": [None, None],
             "apply_options": [
                 [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
@@ -63,8 +66,37 @@ def test_search_returns_ranked_jobs(client):
 
 
 def test_search_with_cv_upload(client):
-    data = {**FORM, "cv_file": (BytesIO(b"Data analyst skilled in SQL"), "cv.txt")}
-    assert client.post("/search-jobs", data=data, content_type="multipart/form-data").status_code == 200
+    data = {**FORM, "cv_file": (BytesIO(b"Data analyst skilled in SQL and dashboards"), "cv.txt")}
+    response = client.post("/search-jobs", data=data, content_type="multipart/form-data")
+    assert response.status_code == 200
+    jobs = response.get_json()["jobs"]
+    assert "sql dashboards" in jobs[0]["matched_terms"]  # "SQL and dashboards" minus the stopword
+    assert all(len(job["matched_terms"]) <= 5 for job in jobs)
+
+
+def test_search_returns_readable_description_excerpt(client):
+    jobs = client.post("/search-jobs", data=FORM).get_json()["jobs"]
+    by_title = {job["display_title"]: job for job in jobs}
+    description = by_title["Data Analyst"]["display_description"]
+    assert description.startswith("Build SQL dashboards in Python.\nReporting to the CFO.")
+    assert len(description) <= 1501 and description.endswith("…")
+    # Third-party text is sent as plain text; the page inserts it with textContent, never as HTML
+    assert by_title[MALICIOUS]["display_description"] == MALICIOUS
+
+
+def test_sitemap_lists_the_home_page(client):
+    response = client.get("/sitemap.xml")
+    assert response.status_code == 200
+    assert response.mimetype == "application/xml"
+    assert b"<loc>https://job-catcher.onrender.com/</loc>" in response.data
+    assert b"Sitemap: https://job-catcher.onrender.com/sitemap.xml" in client.get("/robots.txt").data
+
+
+def test_home_page_has_seo_tags(client):
+    html = client.get("/").data
+    assert b'<link rel="canonical" href="https://job-catcher.onrender.com/">' in html
+    assert b'<meta name="description"' in html
+    assert b'property="og:title"' in html and b'name="twitter:card"' in html
 
 
 def test_invalid_file_is_rejected(client):

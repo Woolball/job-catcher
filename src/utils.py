@@ -325,6 +325,32 @@ def html_to_text(html):
     return re.sub(r"\s+", " ", unescape(text)).strip()
 
 
+def tidy_description(text):
+    """A job ad's plain text, ready to show: trimmed lines, at most one blank line in a row.
+
+    Some ads arrive with Markdown marks (**bold**, # headings); those are dropped, the words kept.
+    """
+    if not isinstance(text, str):
+        return ""
+    text = re.sub(r"(?<!\w)(\*\*|__)(\S(?:.*?\S)?)\1(?!\w)", r"\2", text)
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.splitlines()]
+    lines = [re.sub(r"^#{1,6}\s+", "", line) for line in lines]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def excerpt(text, limit):
+    """At most `limit` characters of `text`, cut at a word boundary and marked with an ellipsis."""
+    if not isinstance(text, str):
+        return ""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = max(cut.rfind(" "), cut.rfind("\n"))
+    if space > limit * 0.8:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:.-\n") + "…"
+
+
 def process_job_dataframe(jobs_df):
     """Normalise text, merge duplicate ads (keeping every apply link) and drop ads with no usable link."""
     if jobs_df.empty:
@@ -335,6 +361,8 @@ def process_job_dataframe(jobs_df):
     jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
     jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
     jobs_df["title"] = jobs_df["display_title"].apply(preprocess_text)
+    # The ad as the visitor reads it; `description` below becomes lowercased text for matching
+    jobs_df["display_description"] = jobs_df["description"].apply(tidy_description)
     jobs_df["description"] = (
         jobs_df["title"] + " " + jobs_df["description"].fillna("").apply(preprocess_text)
     ).str.strip()
