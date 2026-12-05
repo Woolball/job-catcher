@@ -22,7 +22,7 @@ import aiohttp  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from config import Config  # noqa: E402
-from src.fetchers import aggregate, title_matches  # noqa: E402
+from src.fetchers import aggregate, http, serpapi, title_matches  # noqa: E402
 from src.utils import process_job_dataframe  # noqa: E402
 
 # (search term, country name, country code, region). Mix of countries each source covers, English and local terms.
@@ -64,6 +64,13 @@ async def probe_query(sources, term, country, region):
             except Exception as e:  # report, don't stop
                 results[source.NAME] = (None, repr(e)[:120], time.monotonic() - start)
     return results
+
+
+async def serpapi_country_drift():
+    """Countries added to or removed from Google Jobs (per SerpApi's public list) since SUPPORTED_COUNTRIES was set."""
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+        listed = {c["country_code"] for c in await http.get_json(session, serpapi.COUNTRIES_URL)}
+    return sorted(listed - serpapi.SUPPORTED_COUNTRIES), sorted(serpapi.SUPPORTED_COUNTRIES - listed)
 
 
 def pct(part, whole):
@@ -121,6 +128,9 @@ def main():
     print("\n| source | jobs | only here | described | title match |\n|---|---|---|---|---|")
     for name, (n, only, described, matching) in totals.items():
         print(f"| {name} | {n} | {only} | {pct(described, n)} | {pct(matching, n)} |")
+    added, removed = asyncio.run(serpapi_country_drift())
+    if added or removed:
+        broken.append(f"SerpApi's Google Jobs countries changed: added {added}, removed {removed}; update serpapi.py")
     if broken:
         print("\nProblems:\n- " + "\n- ".join(broken))
     if args.quick and broken:

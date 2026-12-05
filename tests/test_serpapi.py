@@ -78,3 +78,8 @@ def test_daily_budget_is_enforced(monkeypatch):
     monkeypatch.setattr(Config, "SERPAPI_DAILY_CALL_LIMIT", 0)
     with pytest.raises(QuotaExceeded):
         asyncio.run(serpapi._get_page(None, {}))
+
+
+def test_only_countries_google_jobs_serves_are_searched():
+    assert serpapi.supports(COUNTRY)
+    assert not serpapi.supports({"name": "Sweden", "code": "se"})

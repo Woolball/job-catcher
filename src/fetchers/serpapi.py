@@ -16,10 +16,19 @@ from . import QuotaExceeded, job
 logger = logging.getLogger(__name__)
 
 NAME = "serpapi"
+COUNTRIES_URL = "https://serpapi.com/google-jobs-countries.json"
+# Countries Google Jobs serves, from COUNTRIES_URL (the weekly sources check warns when it changes).
+# Others (e.g. Sweden, Poland, Australia, Ireland) are rejected with HTTP 400, so they are skipped.
+SUPPORTED_COUNTRIES = {"ae", "ag", "ai", "ao", "ar", "as", "at", "be", "bf", "bh", "bi", "bj", "bo", "br", "bs",
+    "bz", "ca", "cd", "cf", "cg", "ch", "ci", "cl", "cm", "co", "cr", "cu", "cv", "de", "dj", "dk", "dm", "do",
+    "dz", "ec", "eg", "es", "fr", "ga", "gb", "gh", "gm", "gr", "gt", "gy", "hk", "hn", "ht", "id", "in", "iq",
+    "it", "jm", "jo", "jp", "kw", "lk", "ly", "ma", "ml", "mu", "mx", "my", "mz", "na", "ng", "ni", "nl", "om",
+    "pa", "pe", "ph", "pk", "pr", "ps", "pt", "py", "qa", "ru", "rw", "sa", "sg", "sl", "sn", "sr", "st", "sv",
+    "td", "tg", "th", "tn", "tt", "tw", "ug", "uk", "us", "uy", "vc", "ve", "vi", "vn", "za", "zm", "zw"}  # fmt: skip
 
 
 def supports(country):
-    return bool(Config.SERP_API_KEY)
+    return bool(Config.SERP_API_KEY) and country["code"].lower() in SUPPORTED_COUNTRIES
 
 
 async def _get_page(session, params, retries=3, backoff_factor=0.5):
@@ -31,7 +40,7 @@ async def _get_page(session, params, retries=3, backoff_factor=0.5):
             async with session.get(Config.SERP_API_URL, params=params) as response:
                 if response.status == 200:
                     return await response.json()
-                body = await response.text()
+                body = " ".join((await response.text()).split())  # one line in the logs
                 logger.warning(
                     "SerpApi returned HTTP %s (attempt %s/%s): %s", response.status, attempt + 1, retries, body[:200]
                 )
