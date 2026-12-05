@@ -1,22 +1,36 @@
 import logging
 
 import numpy as np
+import onnxruntime as ort
 import pandas as pd
-import torch
-from sentence_transformers import SentenceTransformer
+from huggingface_hub import hf_hub_download
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from tokenizers import Tokenizer
 
 from .utils import detect_language, remove_stopwords
 
 logger = logging.getLogger(__name__)
 
+# The sentence-transformers model, run with ONNX Runtime instead of PyTorch: same embeddings,
+# a fraction of the memory and install size.
 SEMANTIC_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-semantic_model = SentenceTransformer(SEMANTIC_MODEL_NAME, device="cpu")
-tokenizer = semantic_model.tokenizer
-CHUNK_TOKENS = semantic_model.max_seq_length - 2  # room for the [CLS] and [SEP] tokens
-EMBEDDING_DIM = semantic_model.get_embedding_dimension()
-BATCH_SIZE = 32
+MAX_SEQ_LENGTH = 256  # the model's sentence_bert_config.json
+EMBEDDING_DIM = 384
+BATCH_SIZE = 8  # small batches keep peak memory low on a 512 MB server
+
+tokenizer = Tokenizer.from_file(hf_hub_download(SEMANTIC_MODEL_NAME, "tokenizer.json"))
+tokenizer.no_truncation()
+tokenizer.no_padding()
+CLS_ID, SEP_ID, PAD_ID = (tokenizer.token_to_id(t) for t in ("[CLS]", "[SEP]", "[PAD]"))
+CHUNK_TOKENS = MAX_SEQ_LENGTH - 2  # room for the [CLS] and [SEP] tokens
+
+_options = ort.SessionOptions()
+_options.intra_op_num_threads = 1  # small server; requests already run in parallel threads
+_options.enable_cpu_mem_arena = False  # give memory back after each batch
+_session = ort.InferenceSession(
+    hf_hub_download(SEMANTIC_MODEL_NAME, "onnx/model.onnx"), _options, providers=["CPUExecutionProvider"]
+)
 
 # How much text is embedded: job ads are mostly covered by 2 chunks; CVs get more room.
 JOB_MAX_TOKENS = 2 * CHUNK_TOKENS
@@ -65,11 +79,23 @@ def calculate_tfidf_scores(cv_text, job_texts):
 
 def _chunks(text, max_tokens):
     """Token ids of `text`, cut into model-sized chunks, each wrapped in [CLS] ... [SEP]."""
-    ids = tokenizer(text, add_special_tokens=False, truncation=True, max_length=max_tokens)["input_ids"]
-    return [
-        [tokenizer.cls_token_id, *ids[i : i + CHUNK_TOKENS], tokenizer.sep_token_id]
-        for i in range(0, len(ids), CHUNK_TOKENS)
-    ]
+    ids = tokenizer.encode(text, add_special_tokens=False).ids[:max_tokens]
+    return [[CLS_ID, *ids[i : i + CHUNK_TOKENS], SEP_ID] for i in range(0, len(ids), CHUNK_TOKENS)]
+
+
+def _embed_batch(chunks):
+    """Normalised mean-pooled embedding of each chunk (what sentence-transformers computes)."""
+    width = max(len(c) for c in chunks)
+    input_ids = np.full((len(chunks), width), PAD_ID, dtype=np.int64)
+    attention = np.zeros((len(chunks), width), dtype=np.int64)
+    for row, chunk in enumerate(chunks):
+        input_ids[row, : len(chunk)] = chunk
+        attention[row, : len(chunk)] = 1
+    inputs = {"input_ids": input_ids, "attention_mask": attention, "token_type_ids": np.zeros_like(input_ids)}
+    hidden = _session.run(None, inputs)[0]
+    mask = attention[:, :, None].astype(np.float32)
+    pooled = (hidden * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1e-9)
+    return pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
 
 
 def embed_texts(texts, max_tokens):
@@ -86,12 +112,9 @@ def embed_texts(texts, max_tokens):
 
     order = np.argsort([len(c) for c in chunks])  # similar lengths together = less padding
     chunk_vectors = np.zeros((len(chunks), EMBEDDING_DIM), dtype=np.float32)
-    with torch.inference_mode():
-        for start in range(0, len(order), BATCH_SIZE):
-            batch_idx = order[start : start + BATCH_SIZE]
-            features = tokenizer.pad({"input_ids": [chunks[i] for i in batch_idx]}, return_tensors="pt")
-            output = semantic_model(dict(features))["sentence_embedding"]
-            chunk_vectors[batch_idx] = output.cpu().numpy()
+    for start in range(0, len(order), BATCH_SIZE):
+        batch_idx = order[start : start + BATCH_SIZE]
+        chunk_vectors[batch_idx] = _embed_batch([chunks[i] for i in batch_idx])
 
     np.add.at(embeddings, np.array(owners), chunk_vectors)
     norms = np.linalg.norm(embeddings, axis=1, keepdims=True)

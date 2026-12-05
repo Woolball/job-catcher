@@ -19,8 +19,10 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
     "scikit-learn>=1.5",
-    "sentence-transformers>=3.3",
-    "torch>=2.5",
+    # Runs the all-MiniLM-L6-v2 sentence-transformer model without PyTorch
+    "onnxruntime>=1.20",
+    "tokenizers>=0.20",
+    "huggingface-hub>=0.26",
     "rapidfuzz>=3.10",
     "regex>=2024.9",
     "langid>=1.1.6",
@@ -42,16 +44,6 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
-
-# CPU-only PyTorch: the default Linux wheels bundle several GB of NVIDIA GPU
-# libraries that the server cannot use.
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[tool.uv.sources]
-torch = [{ index = "pytorch-cpu" }]
 
 [tool.ruff]
 line-length = 120

@@ -10,7 +10,7 @@ Job Catcher is a web application that allows users to rank job postings based on
 ## Features
 - **Job Aggregator**: Uses Google’s job search API to gather listings from major job boards like LinkedIn, Glassdoor, Indeed, ZipRecruiter, Monster, and more, as well as from company career pages.
 - **Advanced Matching**: Reranks the results using several techniques to optimize the match with the user profile:
-  - Semantic similarity with sentence-transformers.
+  - Semantic similarity with a sentence-transformers model (run with ONNX Runtime).
   - Semantic elite keyword matching.
   - TF-IDF scoring.
   - Keyword scoring.
