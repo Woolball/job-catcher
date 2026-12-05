@@ -44,7 +44,7 @@ All settings are environment variables (see [`.env.example`](.env.example)); def
 | Variable | Purpose | Default |
 |---|---|---|
 | `SERP_API_KEY` | SerpApi key (required for the default fetcher) | — |
-| `FETCHER` | `serpapi`, `jsearch`, or `scraper` (experimental, `uv sync --extra scraper`) | `serpapi` |
+| `FETCHER` | `serpapi` or `scraper` (experimental, `uv sync --extra scraper`) | `serpapi` |
 | `SERPAPI_DAILY_CALL_LIMIT` | Maximum paid API calls per day | `300` |
 | `REDIS_HOST` / `REDIS_PORT` | Optional Redis for shared cache and rate limits | empty / `6379` |
 | `CACHE_TTL_SECONDS` | How long identical searches are cached | `21600` (6 h) |

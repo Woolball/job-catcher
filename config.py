@@ -50,12 +50,6 @@ class Config:
     # Hard ceiling on paid SerpAPI calls per UTC day, protecting the monthly quota from abuse
     SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 300)
 
-    JSEARCH_API_URL = os.getenv("JSEARCH_API_URL", "https://jsearch.p.rapidapi.com/search")
-    JSEARCH_API_KEY = os.getenv("JSEARCH_API_KEY", "")
-    JSEARCH_API_HOST = os.getenv("JSEARCH_API_HOST", "jsearch.p.rapidapi.com")
-    JSEARCH_API_RATE_LIMIT_CALLS = _int("JSEARCH_API_RATE_LIMIT_CALLS", 5)
-    JSEARCH_API_RATE_LIMIT_PERIOD = float(os.getenv("JSEARCH_API_RATE_LIMIT_PERIOD", 1))
-
     # --- Cache & rate limiting (Redis optional; falls back to in-process memory) ---
     REDIS_HOST = os.getenv("REDIS_HOST", "")
     REDIS_PORT = _int("REDIS_PORT", 6379)
@@ -69,7 +63,7 @@ class Config:
     @classmethod
     def validate(cls):
         """Fail fast at startup when the selected fetcher is missing its credentials."""
-        required = {"serpapi": ("SERP_API_KEY", cls.SERP_API_KEY), "jsearch": ("JSEARCH_API_KEY", cls.JSEARCH_API_KEY)}
+        required = {"serpapi": ("SERP_API_KEY", cls.SERP_API_KEY)}
         if cls.FETCHER_NAME in required:
             name, value = required[cls.FETCHER_NAME]
             if not value:
