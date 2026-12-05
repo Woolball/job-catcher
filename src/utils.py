@@ -214,19 +214,32 @@ _RELATIVE_PATTERN = re.compile(r"(\d+)\+?\s*([^\W\d_]+)")
 _YESTERDAY_WORDS = ("yesterday", "gestern", "hier", "ieri", "ayer", "ontem", "gisteren")
 
 
-def parse_relative_date(text, now=None):
-    """Turn relative dates like '3 days ago' or 'vor 2 Wochen' into a datetime. Unknown -> now."""
-    now = now or datetime.now(UTC)
+def _relative_offset(text):
+    """How long ago a relative date like '3 days ago' or 'vor 2 Wochen' is, or None if it isn't one."""
     if not isinstance(text, str):
-        return now
+        return None
     text = text.lower()
     for number, word in _RELATIVE_PATTERN.findall(text):
         for prefixes, unit in _RELATIVE_UNITS:
             if word.startswith(prefixes):
-                return now - int(number) * unit
+                return int(number) * unit
     if any(w in text.split() for w in _YESTERDAY_WORDS):
-        return now - timedelta(days=1)
-    return now
+        return timedelta(days=1)
+    return None
+
+
+def find_relative_date(texts):
+    """The first item of a list like ['vor 3 Tagen', 'Vollzeit'] that is a relative date, else None."""
+    if not isinstance(texts, list):
+        return None
+    return next((t for t in texts if _relative_offset(t) is not None), None)
+
+
+def parse_relative_date(text, now=None):
+    """Turn relative dates like '3 days ago' or 'vor 2 Wochen' into a datetime. Unknown -> now."""
+    now = now or datetime.now(UTC)
+    offset = _relative_offset(text)
+    return now - offset if offset is not None else now
 
 
 def devise_date_from_human_readable(jobs_df, human_readable_date_column_name, date_column_name):

@@ -11,7 +11,7 @@ import pandas as pd
 from config import Config
 
 from .. import cache
-from ..utils import devise_date_from_human_readable, filter_jobs_by_date
+from ..utils import devise_date_from_human_readable, filter_jobs_by_date, find_relative_date
 from . import QuotaExceeded
 
 logger = logging.getLogger(__name__)
@@ -109,9 +109,14 @@ async def fetch_jobs(search_terms, country, location, interval):
         return pd.DataFrame()
 
     all_jobs_df = pd.DataFrame(all_jobs)
-    all_jobs_df["posted_at"] = all_jobs_df.get("detected_extensions", pd.Series(dtype=object)).apply(
-        lambda ext: ext.get("posted_at") if isinstance(ext, dict) else None
-    )
+    # SerpApi fills detected_extensions only for English results; otherwise the posted date
+    # ("vor 3 Tagen", "il y a 2 jours") is one of the plain `extensions` labels.
+    detected = all_jobs_df.get("detected_extensions", pd.Series(None, index=all_jobs_df.index, dtype=object))
+    labels = all_jobs_df.get("extensions", pd.Series(None, index=all_jobs_df.index, dtype=object))
+    all_jobs_df["posted_at"] = [
+        (d.get("posted_at") if isinstance(d, dict) else None) or find_relative_date(e)
+        for d, e in zip(detected, labels, strict=True)
+    ]
     all_jobs_df = devise_date_from_human_readable(all_jobs_df, "posted_at", "date_posted")
     all_jobs_df = filter_jobs_by_date(all_jobs_df, Config.INTERVAL_MAPPING.get(interval, 30), "date_posted")
     if all_jobs_df.empty:

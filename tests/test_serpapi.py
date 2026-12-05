@@ -56,6 +56,20 @@ def test_old_jobs_are_filtered_out(monkeypatch):
     assert asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "week")).empty
 
 
+def test_local_language_dates_are_read_from_plain_labels(monkeypatch):
+    async def fake_get_page(session, params):
+        data = page(1)
+        job = data["jobs_results"][0]
+        del job["detected_extensions"]
+        job["extensions"] = ["Vollzeit", "vor 19 Tagen"]
+        return data
+
+    monkeypatch.setattr(serpapi, "_get_page", fake_get_page)
+    assert asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "week")).empty  # 19 days old
+    cache._memory.clear()
+    assert len(asyncio.run(serpapi.fetch_jobs(["x"], COUNTRY, "", "month"))) == 1
+
+
 def test_daily_budget_is_enforced(monkeypatch):
     monkeypatch.setattr(Config, "SERPAPI_DAILY_CALL_LIMIT", 0)
     with pytest.raises(QuotaExceeded):
