@@ -26,6 +26,29 @@ SUPPORTED_COUNTRIES = {"ae", "ag", "ai", "ao", "ar", "as", "at", "be", "bf", "bh
     "pa", "pe", "ph", "pk", "pr", "ps", "pt", "py", "qa", "ru", "rw", "sa", "sg", "sl", "sn", "sr", "st", "sv",
     "td", "tg", "th", "tn", "tt", "tw", "ug", "uk", "us", "uy", "vc", "ve", "vi", "vn", "za", "zm", "zw"}  # fmt: skip
 
+# Largest city of each served country: the last place to try when Google finds nothing for the country's name
+# ("Switzerland" finds nothing, "Zurich" finds plenty). Google then still returns jobs around that city.
+LARGEST_CITY = {
+    "ae": "Dubai", "ag": "St. John's", "ai": "The Valley", "ao": "Luanda", "ar": "Buenos Aires", "as": "Pago Pago",
+    "at": "Vienna", "be": "Brussels", "bf": "Ouagadougou", "bh": "Manama", "bi": "Bujumbura", "bj": "Cotonou",
+    "bo": "Santa Cruz de la Sierra", "br": "Sao Paulo", "bs": "Nassau", "bz": "Belize City", "ca": "Toronto",
+    "cd": "Kinshasa", "cf": "Bangui", "cg": "Brazzaville", "ch": "Zurich", "ci": "Abidjan", "cl": "Santiago",
+    "cm": "Douala", "co": "Bogota", "cr": "San Jose", "cu": "Havana", "cv": "Praia", "de": "Berlin",
+    "dj": "Djibouti", "dk": "Copenhagen", "dm": "Roseau", "do": "Santo Domingo", "dz": "Algiers", "ec": "Guayaquil",
+    "eg": "Cairo", "es": "Madrid", "fr": "Paris", "ga": "Libreville", "gb": "London", "gh": "Accra", "gm": "Banjul",
+    "gr": "Athens", "gt": "Guatemala City", "gy": "Georgetown", "hk": "Hong Kong", "hn": "Tegucigalpa",
+    "ht": "Port-au-Prince", "id": "Jakarta", "in": "Mumbai", "iq": "Baghdad", "it": "Rome", "jm": "Kingston",
+    "jo": "Amman", "jp": "Tokyo", "kw": "Kuwait City", "lk": "Colombo", "ly": "Tripoli", "ma": "Casablanca",
+    "ml": "Bamako", "mu": "Port Louis", "mx": "Mexico City", "my": "Kuala Lumpur", "mz": "Maputo", "na": "Windhoek",
+    "ng": "Lagos", "ni": "Managua", "nl": "Amsterdam", "om": "Muscat", "pa": "Panama City", "pe": "Lima",
+    "ph": "Manila", "pk": "Karachi", "pr": "San Juan", "ps": "Ramallah", "pt": "Lisbon", "py": "Asuncion",
+    "qa": "Doha", "ru": "Moscow", "rw": "Kigali", "sa": "Riyadh", "sg": "Singapore", "sl": "Freetown",
+    "sn": "Dakar", "sr": "Paramaribo", "st": "Sao Tome", "sv": "San Salvador", "td": "N'Djamena", "tg": "Lome",
+    "th": "Bangkok", "tn": "Tunis", "tt": "Port of Spain", "tw": "Taipei", "ug": "Kampala", "uk": "London",
+    "us": "New York", "uy": "Montevideo", "vc": "Kingstown", "ve": "Caracas", "vi": "Charlotte Amalie",
+    "vn": "Ho Chi Minh City", "za": "Johannesburg", "zm": "Lusaka", "zw": "Harare",
+}  # fmt: skip
+
 
 def supports(country):
     return bool(Config.SERP_API_KEY) and country["code"].lower() in SUPPORTED_COUNTRIES
@@ -96,11 +119,12 @@ async def _pages(session, params):
 async def search(session, term, country, region):
     params = {"engine": "google_jobs", "q": term, "gl": country["code"]}
     # Google sometimes finds nothing for a place name: a town, or even a whole country (e.g. "Switzerland", while
-    # "Zurich" works). Widen step by step: the town, the country, then no place at all, only the country code.
-    places = [region, country["name"], None] if region else [country["name"], None]
+    # "Zurich" works; leaving the place out doesn't help either). Try the town, then the country, then its largest
+    # city. Each extra try costs one call, only after an empty answer.
+    places = [p for p in (region, country["name"], LARGEST_CITY.get(country["code"].lower())) if p]
     raw_jobs = []
-    for place in places:
-        raw_jobs = await _pages(session, {**params, "location": place} if place else params)
+    for place in dict.fromkeys(places):  # in order, without repeats
+        raw_jobs = await _pages(session, {**params, "location": place})
         if raw_jobs:
             break
     now = datetime.now(UTC)
