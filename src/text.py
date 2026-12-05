@@ -4,10 +4,21 @@ from html import unescape
 
 import regex as re
 import stopwordsiso
-from langid.langid import LanguageIdentifier, model
 
-lang_identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
 DELIMITERS = r"[,;.]+"
+
+
+def _stopword_languages() -> dict[str, list[str]]:
+    """Every stopword, with the languages it belongs to. Used to guess a text's language in ~2 MB, where a
+    language-identification model (langid) took ~30 MB and chose the same stopwords on all our test texts."""
+    languages: dict[str, list[str]] = {}
+    for lang in sorted(stopwordsiso.langs()):
+        for word in stopwordsiso.stopwords(lang):
+            languages.setdefault(word, []).append(lang)
+    return languages
+
+
+_STOPWORD_LANGUAGES = _stopword_languages()
 
 
 def preprocess_text(text: str | None) -> str:
@@ -18,10 +29,21 @@ def preprocess_text(text: str | None) -> str:
 
 
 def detect_language(text: str | None) -> str | None:
+    """Best guess at the language of (preprocessed) text: the one whose stopwords appear most in its start.
+
+    Only used to choose which stopwords to remove. Numbers and single letters are skipped: several
+    languages list them as stopwords. Ties go to English, then alphabetically. None if no stopword is found.
+    """
     if not text:
         return None
-    lang, confidence = lang_identifier.classify(text[:500])
-    return lang if confidence >= 0.3 else None
+    hits: dict[str, int] = {}
+    for word in text[:500].split():
+        if len(word) > 1 and not word.isdigit():
+            for lang in _STOPWORD_LANGUAGES.get(word, ()):
+                hits[lang] = hits.get(lang, 0) + 1
+    if not hits:
+        return None
+    return max(sorted(hits), key=lambda lang: (hits[lang], lang == "en"))
 
 
 stopwords_cache: dict[str | None, set[str]] = {}

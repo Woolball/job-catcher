@@ -14,16 +14,17 @@ import os
 import statistics
 import sys
 import time
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("REDIS_HOST", "")  # never touch a shared cache from here
 
 import aiohttp  # noqa: E402
-import pandas as pd  # noqa: E402
 
 from config import Config  # noqa: E402
+from src.dates import parse_date  # noqa: E402
 from src.fetchers import aggregate, http, serpapi, title_matches  # noqa: E402
-from src.jobs import process_job_dataframe  # noqa: E402
+from src.jobs import process_jobs  # noqa: E402
 
 # (search term, country name, country code, region). Mix of countries each source covers, English and local terms.
 MATRIX = [
@@ -48,8 +49,8 @@ QUICK = {
 
 
 def age_days(iso_date, now):
-    date = pd.to_datetime(iso_date, errors="coerce", utc=True)
-    return None if pd.isna(date) else (now - date).days
+    date = parse_date(iso_date)
+    return None if date is None else (now - date).days
 
 
 async def probe_query(sources, term, country, region):
@@ -90,7 +91,7 @@ def main():
 
     names = [n for n in Config.SOURCES if args.paid or n != "serpapi"]
     sources = aggregate.load_sources(names)
-    now = pd.Timestamp.now(tz="UTC")
+    now = datetime.now(UTC)
     if args.quick:
         plan = [(QUICK[s.NAME], [s]) for s in sources if s.NAME in QUICK]
         skipped = [
@@ -112,7 +113,7 @@ def main():
         country = {"name": country_name, "code": code}
         results = asyncio.run(probe_query(query_sources, term, country, region))
         found = [j for jobs, _, _ in results.values() if jobs for j in jobs]
-        merged = process_job_dataframe(pd.DataFrame(found).copy()) if found else pd.DataFrame()
+        merged = process_jobs(found)
         where = f"{country_name}{', ' + region if region else ''}"
         for name, (jobs, error, seconds) in results.items():
             if jobs is None or not jobs:
@@ -120,7 +121,7 @@ def main():
                 print(f"| {term} | {where} | {name} | {'ERROR ' + error if error else 0} | | | | | | | {seconds:.1f} |")
                 continue
             n = len(jobs)
-            only = int(merged["sources"].apply(lambda s, nm=name: s == [nm]).sum()) if not merged.empty else 0
+            only = sum(job["sources"] == [name] for job in merged)
             described = sum(len(j["description"]) >= 400 for j in jobs)
             dated = sum(age_days(j["date_posted"], now) is not None for j in jobs)
             linked = sum(bool(j["apply_options"]) for j in jobs)

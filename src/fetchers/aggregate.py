@@ -6,7 +6,6 @@ import importlib
 import logging
 
 import aiohttp
-import pandas as pd
 
 from config import Config
 
@@ -74,23 +73,25 @@ async def fetch_all(search_terms, country, region, sources=None):
 
 
 async def fetch_jobs(search_terms, country, region, interval):
-    """All jobs posted within the interval, as one DataFrame (one row per ad, a `source` column per row)."""
+    """All jobs posted within the interval: one dict per ad, each with its `source`."""
     jobs = await fetch_all(search_terms, country, region)
-    if not jobs:
-        return pd.DataFrame()
-    return filter_jobs_by_date(pd.DataFrame(jobs), Config.INTERVAL_MAPPING.get(interval, 30), "date_posted")
+    return filter_jobs_by_date(jobs, Config.INTERVAL_MAPPING.get(interval, 30))
 
 
-def coverage_summary(raw_df, merged_df):
+def coverage_summary(raw_jobs, merged_jobs):
     """One log-friendly line: per source, ads found, ads no other source had, and ads with a real description."""
-    if raw_df.empty or "source" not in raw_df.columns:
-        return f"{len(merged_df)} jobs"
+    by_source = {}
+    for job in raw_jobs:
+        if job.get("source") is not None:
+            by_source.setdefault(job["source"], []).append(job)
+    if not by_source:
+        return f"{len(merged_jobs)} jobs"
     parts = []
-    for name, group in raw_df.groupby("source"):
-        only_here = int(merged_df["sources"].apply(lambda s, n=name: s == [n]).sum()) if not merged_df.empty else 0
-        described = int((group["description"].fillna("").str.len() >= 400).sum())
+    for name, group in sorted(by_source.items()):
+        only_here = sum(job.get("sources") == [name] for job in merged_jobs)
+        described = sum(len(job.get("description") or "") >= 400 for job in group)
         parts.append(f"{name}={len(group)} (unique {only_here}, described {described})")
-    return f"{len(merged_df)} after merging; " + ", ".join(parts)
+    return f"{len(merged_jobs)} after merging; " + ", ".join(parts)
 
 
 def attributions(sources, country):

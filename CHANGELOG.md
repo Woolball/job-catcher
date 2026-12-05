@@ -12,8 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Lower memory use, so the site fits Render's 512 MB plan: the AI model reads 4 text pieces at a time instead of 8 (peak memory per search 411 → 265 MB on the test set, same scores and speed), and scikit-learn is loaded only for searches with more than 150 jobs (65 MB less at idle).
+- Lower memory use, so the site fits Render's 512 MB plan: the AI model reads 4 text pieces at a time instead of 8 (peak memory per search 411 → 265 MB on the test set, same scores and speed).
 - Memory freed after each search is handed back to the system, so the server's memory no longer ratchets up with every search.
+- Much lower memory use again, with the same results: pandas, scikit-learn, the langid language model and pdfplumber are gone. Job lists are plain Python lists, the word-overlap pre-selection and the CV's language are worked out directly, PDF CVs are read with PDFium, and the AI model's working memory is handed back sooner. On the x86 test server: idle 240 → 169 MB, one search with a PDF CV 377 → 214 MB at its peak, and four simultaneous 5-title searches, which ran out of memory before, now peak at 264 MB. Installed packages are ~310 MB smaller. Searches without a CV may pick a few different jobs when there are more than 150, because the language of bare search words is now taken as English.
 
 ## [1.0.0] - 2026-12-05
 

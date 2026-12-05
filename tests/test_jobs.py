@@ -1,10 +1,13 @@
-import pandas as pd
-
-from src.jobs import clean_url, extract_domain, is_blocked_publisher, process_job_dataframe
+from src.jobs import clean_url, extract_domain, is_blocked_publisher, process_jobs
 
 
-def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
-    jobs = pd.DataFrame(
+def rows(columns):
+    """Column lists -> one dict per job."""
+    return [dict(zip(columns, values, strict=True)) for values in zip(*columns.values(), strict=True)]
+
+
+def test_process_jobs_merges_duplicates_and_drops_blocked_boards():
+    jobs = rows(
         {
             "title": ["Data Analyst", "Data Analyst", "Chef", "Gardener"],
             "company": ["Acme AG", "Acme AG", "Bistro", "Greens"],
@@ -22,15 +25,18 @@ def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
             ],
         }
     )
-    out = process_job_dataframe(jobs)
-    assert list(out["display_title"]) == ["Data Analyst", "Gardener"]  # duplicate merged, Jooble-only job dropped
-    links = {o["apply_link"] for o in out.iloc[0]["apply_options"]}
+    out = process_jobs(jobs)
+    assert [job["display_title"] for job in out] == [
+        "Data Analyst",
+        "Gardener",
+    ]  # duplicate merged, Jooble-only job dropped
+    links = {o["apply_link"] for o in out[0]["apply_options"]}
     assert links == {"https://linkedin.com/jobs/1", "https://ch.indeed.com/viewjob?jk=1"}
-    assert out.iloc[0]["description"].startswith("data analyst")
+    assert out[0]["description"].startswith("data analyst")
 
 
-def test_process_job_dataframe_keeps_readable_description():
-    jobs = pd.DataFrame(
+def test_process_jobs_keeps_readable_description():
+    jobs = rows(
         {
             "title": ["Data Analyst", "Chef"],
             "company": ["Acme", "Bistro"],
@@ -42,10 +48,10 @@ def test_process_job_dataframe_keeps_readable_description():
             ],
         }
     )
-    out = process_job_dataframe(jobs)
-    assert out.iloc[0]["display_description"] == "We use SQL & Python.\n\nApply today!"
-    assert out.iloc[0]["description"] == "data analyst we use sql python apply today"
-    assert out.iloc[1]["display_description"] == ""
+    out = process_jobs(jobs)
+    assert out[0]["display_description"] == "We use SQL & Python.\n\nApply today!"
+    assert out[0]["description"] == "data analyst we use sql python apply today"
+    assert out[1]["display_description"] == ""
 
 
 def test_clean_url_keeps_job_ids_and_drops_tracking():

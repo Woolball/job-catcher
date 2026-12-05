@@ -10,7 +10,7 @@ Each source module exposes:
 `aggregate.fetch_jobs` runs every enabled source in parallel, caches results and merges them.
 """
 
-import pandas as pd
+from ..dates import parse_date
 
 
 class QuotaExceeded(RuntimeError):
@@ -19,8 +19,8 @@ class QuotaExceeded(RuntimeError):
 
 def iso_utc(value):
     """Any date/time a source gives (with or without time zone) as one ISO 8601 UTC format, or None."""
-    date = pd.to_datetime(value, utc=True, errors="coerce")
-    return None if pd.isna(date) else date.isoformat()
+    date = parse_date(value)
+    return date.isoformat() if date else None
 
 
 def job(source, title, company, location, description, date_posted, apply_options):

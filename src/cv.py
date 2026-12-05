@@ -2,10 +2,8 @@
 
 import io
 import logging
+import threading
 
-import docx
-import pdfplumber
-from striprtf.striprtf import rtf_to_text
 from werkzeug.datastructures import FileStorage
 
 from config import Config
@@ -35,16 +33,41 @@ def detect_file_type(data: bytes) -> str | None:
         return None
 
 
+# The readers below are imported when first needed, so a server that never sees a Word file doesn't hold
+# that library in memory.
+
+# PDFium (Chrome's PDF engine) reads a CV in ~3 MB of memory where pdfplumber took ~45 MB, many times faster,
+# and gave the same words on our test CVs. It must not run in two threads at once, so CVs uploaded at the
+# same time take turns.
+_pdfium_lock = threading.Lock()
+
+
 def extract_text_from_pdf(data: bytes) -> str:
-    with pdfplumber.open(io.BytesIO(data)) as pdf:
-        return " ".join(text for page in pdf.pages if (text := page.extract_text()))
+    import pypdfium2
+
+    with _pdfium_lock:
+        pdf = pypdfium2.PdfDocument(data)
+        try:
+            pages = []
+            for page in pdf:
+                text_page = page.get_textpage()
+                pages.append(text_page.get_text_range())
+                text_page.close()
+                page.close()
+        finally:
+            pdf.close()
+    return " ".join(text for text in pages if text)
 
 
 def extract_text_from_docx(data: bytes) -> str:
+    import docx
+
     return " ".join(paragraph.text for paragraph in docx.Document(io.BytesIO(data)).paragraphs)
 
 
 def extract_text_from_rtf(data: bytes) -> str:
+    from striprtf.striprtf import rtf_to_text
+
     return rtf_to_text(data.decode("utf-8", errors="replace"))
 
 

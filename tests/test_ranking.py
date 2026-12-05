@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 from src.ranking import (
     calculate_keyword_scores,
@@ -8,16 +7,14 @@ from src.ranking import (
     rank_job_descriptions,
 )
 
-JOBS = pd.DataFrame(
+JOBS = [
     {
-        "title": ["python developer", "pastry chef", "data engineer"],
-        "description": [
-            "python developer building backend services with django and postgresql",
-            "pastry chef baking bread croissants and cakes in a busy bakery",
-            "data engineer building python data pipelines with sql and airflow",
-        ],
-    }
-)
+        "title": "python developer",
+        "description": "python developer building backend services with django and postgresql",
+    },
+    {"title": "pastry chef", "description": "pastry chef baking bread croissants and cakes in a busy bakery"},
+    {"title": "data engineer", "description": "data engineer building python data pipelines with sql and airflow"},
+]
 CV = "experienced python developer backend services django sql data pipelines"
 
 
@@ -40,25 +37,27 @@ def test_semantic_scores_prefer_related_text():
 
 
 def test_rank_orders_relevant_jobs_first():
-    ranked = rank_job_descriptions(JOBS.copy(), CV, ["python", "developer"])
-    assert list(ranked["title"])[-1] == "pastry chef"
-    assert ranked["combined_score"].is_monotonic_decreasing
-    assert set(ranked["tier"].astype(str)) <= {"High match", "Mid match", "Tiny maybe", "Low match"}
+    ranked = rank_job_descriptions(JOBS, CV, ["python", "developer"])
+    assert ranked[-1]["title"] == "pastry chef"
+    scores = [job["combined_score"] for job in ranked]
+    assert scores == sorted(scores, reverse=True)
+    assert {job["tier"] for job in ranked} <= {"High match", "Mid match", "Tiny maybe", "Low match"}
+    assert "combined_score" not in JOBS[0]  # the input jobs are left untouched
 
 
 def test_rank_applies_exclusions_and_handles_empty_results():
-    ranked = rank_job_descriptions(JOBS.copy(), CV, ["python"], exclude_keywords=["chef"])
-    assert "pastry chef" not in set(ranked["title"])
-    assert rank_job_descriptions(JOBS.copy(), CV, ["python"], exclude_keywords=["python", "chef"]).empty
+    ranked = rank_job_descriptions(JOBS, CV, ["python"], exclude_keywords=["chef"])
+    assert "pastry chef" not in {job["title"] for job in ranked}
+    assert rank_job_descriptions(JOBS, CV, ["python"], exclude_keywords=["python", "chef"]) == []
 
 
 def test_keywords_match_whole_words_only():
     text = "javascript developer for an international team"
     assert calculate_keyword_scores(["java", "intern"], [text]) == [0.0]
     assert calculate_keyword_scores(["javascript", "international team"], [text]) == [1.0]
-    jobs = pd.DataFrame({"title": ["a", "b"], "description": ["international role", "intern role"]})
+    jobs = [{"title": "a", "description": "international role"}, {"title": "b", "description": "intern role"}]
     kept = rank_job_descriptions(jobs, "role", ["role"], exclude_keywords=["intern"])
-    assert list(kept["description"]) == ["international role"]
+    assert [job["description"] for job in kept] == ["international role"]
 
 
 def test_tiers_follow_rank_within_the_search():
@@ -71,12 +70,11 @@ def test_tiers_follow_rank_within_the_search():
 
 
 def test_large_result_sets_are_preselected_by_word_match():
-    jobs = pd.DataFrame({"title": ["x"] * 5, "description": ["python developer"] * 2 + ["pastry chef"] * 3})
+    jobs = [{"title": "x", "description": d} for d in ["pastry chef", "python developer"] * 2 + ["pastry chef"]]
     ranked = rank_job_descriptions(jobs, CV, ["python"], max_jobs=2)
-    assert len(ranked) == 2 and set(ranked["description"]) == {"python developer"}
+    assert len(ranked) == 2 and {job["description"] for job in ranked} == {"python developer"}
 
 
 def test_rank_skips_invalid_input():
-    assert rank_job_descriptions(pd.DataFrame(columns=["description"]), CV, []).empty
-    no_desc = pd.DataFrame({"title": ["x"]})
-    assert rank_job_descriptions(no_desc, CV, []).equals(no_desc)
+    assert rank_job_descriptions([], CV, []) == []
+    assert rank_job_descriptions(JOBS, "", []) == JOBS  # no CV text: nothing to rank by
