@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Google Jobs results in Switzerland (and other countries whose name Google doesn't take as a place): when the country's name finds nothing, Google is asked again with only the country code.
 - A source that refuses part of a search's simultaneous requests ("too many requests", seen with Adzuna on 5-title searches) is asked again after a short pause instead of losing those job titles.
 
 ### Changed

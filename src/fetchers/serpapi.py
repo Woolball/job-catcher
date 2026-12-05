@@ -94,9 +94,14 @@ async def _pages(session, params):
 
 
 async def search(session, term, country, region):
-    params = {"engine": "google_jobs", "q": term, "location": region or country["name"], "gl": country["code"]}
-    raw_jobs = await _pages(session, params)
-    if not raw_jobs and region:  # Google sometimes knows nothing about a town: widen to the whole country
-        raw_jobs = await _pages(session, {**params, "location": country["name"]})
+    params = {"engine": "google_jobs", "q": term, "gl": country["code"]}
+    # Google sometimes finds nothing for a place name: a town, or even a whole country (e.g. "Switzerland", while
+    # "Zurich" works). Widen step by step: the town, the country, then no place at all, only the country code.
+    places = [region, country["name"], None] if region else [country["name"], None]
+    raw_jobs = []
+    for place in places:
+        raw_jobs = await _pages(session, {**params, "location": place} if place else params)
+        if raw_jobs:
+            break
     now = datetime.now(UTC)
     return [_normalise(raw, now) for raw in raw_jobs]

@@ -29,7 +29,7 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 - **Cost**: every results page (10 jobs) is one paid call. Each job title fetches up to 5 pages (`NUM_SEARCH_PAGES`), so a 5-title search costs up to 25 calls. Paging stops early when Google has no more results.
 - **Daily cap**: at most 100 calls per UTC day (`SERPAPI_DAILY_CALL_LIMIT`), so a bot or a busy day cannot use up the SerpApi allowance. Past the cap, searches continue with the free sources only. If no free source covers the country either, the visitor is told that today's Google Jobs searches are used up and to try again tomorrow. The count is kept in Redis when it is configured; otherwise in the app's memory, where it resets when the app restarts.
 - **Countries**: Google Jobs is not offered everywhere (for example Sweden, Poland, Australia and Ireland are missing). The list of supported countries is in the module, and the source is skipped elsewhere instead of paying for an error. The weekly sources check compares that list with SerpApi's published one and fails if it has changed.
-- **Fallback for towns**: if a town or region returns nothing, the search is repeated for the whole country.
+- **Fallback for places**: if a town or region returns nothing, the search is repeated for the whole country, and if the country's name returns nothing too, with no place at all, only the country code. Google finds nothing for some country names ("Switzerland") while it does for their towns. Each extra try costs one call and happens only after an empty answer.
 - **Dates**: Google gives relative dates ("3 days ago", "vor 3 Tagen"). They are converted to real dates, including in the major European languages.
 - Disabled when `SERP_API_KEY` is empty.
 
