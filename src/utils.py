@@ -243,120 +243,91 @@ def filter_jobs_by_date(jobs_df, day_interval, date_column_name):
 # ---------------------------------------------------------------------------
 
 
+_SECOND_LEVEL = {"co", "com", "ac", "gov", "org", "net", "edu"}
+# Query parameters that only track clicks; everything else (often the job ID) is kept
+_TRACKING_PARAMS = {"trk", "trackingid", "refid", "from", "src", "source", "ref", "gclid", "fbclid", "ved", "vjs", "tk"}
+_BLOCKED = [name.lower() for name in Config.EXCLUDED_JOB_PUBLISHERS]
+
+
 def extract_domain(url):
-    """Extracts the domain name from a URL."""
-    parts = urlparse(url).netloc.split(".")
+    """Readable site name from a URL, e.g. https://www.jobs.co.uk/x -> 'Jobs'."""
+    parts = urlparse(url).hostname.split(".") if urlparse(url).hostname else [""]
+    if len(parts) >= 3 and parts[-2] in _SECOND_LEVEL and len(parts[-1]) == 2:
+        return parts[-3].capitalize()
     return (parts[-2] if len(parts) > 1 else parts[0]).capitalize()
 
 
 def clean_url(url):
-    """Removes query parameters and unnecessary subdomains from the URL."""
-    parsed_url = urlparse(url)
-    # Handle Indeed and Talent sites, preserving the first query parameter
-    if "indeed" in parsed_url.netloc or "talent" in parsed_url.netloc:
-        query_params = parsed_url.query.split("&")
-        first_param = query_params[0] if query_params else ""
-        base_url = f"{parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}"
-        return f"{base_url}?{first_param}" if first_param else base_url
-    # Check if the domain is LinkedIn and remove subdomains like 'ch.'
-    if "linkedin" in parsed_url.netloc:
-        netloc_parts = parsed_url.netloc.split(".")
-        if len(netloc_parts) > 2:  # Remove subdomain if it exists
-            netloc = ".".join(netloc_parts[-2:])  # Keep only the main domain and TLD
-            return f"{parsed_url.scheme}://{netloc}{parsed_url.path}"
-    # For other URLs, simply remove query parameters
-    return url.split("?")[0]
+    """Normalise a job link for de-duplication: drop tracking parameters, fragments and LinkedIn country subdomains."""
+    parsed = urlparse(url)
+    host = parsed.netloc
+    if "linkedin." in host and host.count(".") > 1:
+        host = ".".join(host.split(".")[-2:])
+    query = "&".join(
+        param
+        for param in parsed.query.split("&")
+        if param and not (param.split("=")[0].lower() in _TRACKING_PARAMS or param.lower().startswith("utm_"))
+    )
+    return parsed._replace(netloc=host, query=query, fragment="").geturl()
+
+
+def is_blocked_publisher(url):
+    """True for links to low-quality job boards. Matches whole domain labels, so 'otta' doesn't block 'lottery'."""
+    host = (urlparse(url).hostname or "").lower()
+    labels = set(host.split("."))
+    return any(name in labels or ("." in name and name in host) for name in _BLOCKED)
+
+
+def _is_safe_link(link):
+    return isinstance(link, str) and link.lower().startswith(("https://", "http://"))
+
+
+def _merge_groups(keys, threshold=80):
+    """Group near-identical keys (fuzzy ratio >= threshold). Returns lists of row positions, first-seen order."""
+    similarity = rf_process.cdist(keys, keys, scorer=ratio, score_cutoff=threshold)
+    groups, assigned = [], set()
+    for i in range(len(keys)):
+        if i in assigned:
+            continue
+        members = [j for j in similarity[i].nonzero()[0] if j not in assigned] or [i]
+        assigned.update(members)
+        groups.append(members)
+    return groups
 
 
 def process_job_dataframe(jobs_df):
-    if not jobs_df.empty:
-        # Format date and preprocess columns
-        dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True)
-        jobs_df["date_posted"] = dates.fillna(pd.Timestamp.now(tz="UTC")).dt.strftime("%b %d")
-        jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
-        jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
-        jobs_df["title"] = jobs_df["display_title"].apply(preprocess_text)
-        jobs_df["description"] = jobs_df["description"].fillna("").apply(preprocess_text)
-        jobs_df["description"] = (jobs_df["title"] + " " + jobs_df["description"]).str.strip()
-        jobs_df["company"] = jobs_df["display_company"].apply(preprocess_text)
+    """Normalise text, merge duplicate ads (keeping every apply link) and drop ads with no usable link."""
+    if jobs_df.empty:
+        return jobs_df
 
-        # Add first word of company for fuzzy matching
-        jobs_df["first_word_company"] = jobs_df["display_company"].str.split().str[0].apply(preprocess_text)
+    dates = pd.to_datetime(jobs_df["date_posted"], errors="coerce", utc=True)
+    jobs_df["date_posted"] = dates.fillna(pd.Timestamp.now(tz="UTC")).dt.strftime("%b %d")
+    jobs_df["display_title"] = jobs_df["title"].fillna("").replace("", "Unknown").str.strip()
+    jobs_df["display_company"] = jobs_df["company"].fillna("").replace("", "Unknown").str.strip().str.title()
+    jobs_df["title"] = jobs_df["display_title"].apply(preprocess_text)
+    jobs_df["description"] = (
+        jobs_df["title"] + " " + jobs_df["description"].fillna("").apply(preprocess_text)
+    ).str.strip()
+    jobs_df["company"] = jobs_df["display_company"].apply(preprocess_text)
+    jobs_df = jobs_df.reset_index(drop=True)
 
-        # Precompute fuzzy matches for title and first_word_company
-        jobs_df["merge_key"] = jobs_df["title"] + " " + jobs_df["first_word_company"]
-        merge_groups = {}
-        visited_indices = set()
+    # The same job is often listed on several boards: merge on title + first word of the company name
+    first_word = jobs_df["display_company"].str.split().str[0].fillna("").apply(preprocess_text)
+    merge_keys = (jobs_df["title"] + " " + first_word).tolist()
 
-        for idx, row in jobs_df.iterrows():
-            if idx in visited_indices:
-                continue
+    rows = []
+    for members in _merge_groups(merge_keys):
+        options = {}  # cleaned link -> publisher name, first one wins
+        for position in members:
+            for option in (
+                jobs_df.at[position, "apply_options"] if isinstance(jobs_df.at[position, "apply_options"], list) else []
+            ):
+                link = option.get("apply_link")
+                if _is_safe_link(link) and not is_blocked_publisher(link):
+                    options.setdefault(clean_url(link), option.get("publisher") or extract_domain(link))
+        if options:
+            row = jobs_df.loc[members[0]].copy()
+            row["apply_options"] = [{"publisher": publisher, "apply_link": link} for link, publisher in options.items()]
+            rows.append(row)
 
-            # Find close matches using rapidfuzz
-            matches = rf_process.extract(row["merge_key"], jobs_df["merge_key"].tolist(), scorer=ratio, score_cutoff=80)
-
-            # Collect indices of matching rows
-            matched_indices = [match[2] for match in matches if match[2] != idx]
-            visited_indices.update(matched_indices)
-
-            # Add current index to group
-            group_indices = [idx] + matched_indices
-            merge_groups[idx] = group_indices
-
-        # Consolidate rows based on merge groups
-        consolidated_rows = []
-        seen_indices = set()
-        for group_idx, indices in merge_groups.items():
-            if any(idx in seen_indices for idx in indices):
-                continue
-
-            # Mark all indices in the group as seen
-            seen_indices.update(indices)
-
-            # Combine apply options from all group members
-            combined_apply_options = []
-            for idx in indices:
-                options = jobs_df.loc[idx, "apply_options"]
-                if isinstance(options, list):
-                    combined_apply_options.extend(options)
-
-            # Remove duplicate options by apply_link
-            combined_apply_links = list(
-                {clean_url(o["apply_link"]) for o in combined_apply_options if isinstance(o.get("apply_link"), str)}
-            )
-
-            # Consolidate row (keep the first row as base)
-            base_row = jobs_df.loc[group_idx].copy()
-            base_row["apply_links"] = combined_apply_links
-            consolidated_rows.append(base_row)
-
-        # Create new DataFrame from consolidated rows
-        jobs_df = pd.DataFrame(consolidated_rows)
-
-        # Drop the temporary columns
-        jobs_df = jobs_df.drop(columns=["first_word_company", "merge_key"], errors="ignore")
-
-        # Generate the links column
-        jobs_df["apply_options"] = jobs_df["apply_links"].apply(
-            lambda links: (
-                [
-                    {"publisher": extract_domain(link), "apply_link": link}
-                    for link in links
-                    if isinstance(link, str)
-                    and link.lower().startswith(("https://", "http://"))  # never pass on javascript: or data: links
-                    and not any(
-                        excluded in link.lower() for excluded in [s.lower() for s in Config.EXCLUDED_JOB_PUBLISHERS]
-                    )  # exclude crappy job links
-                ]
-                if isinstance(links, list)
-                else []
-            )
-        )
-
-        # Drop rows where `apply_options` is an empty list
-        jobs_df = jobs_df[jobs_df["apply_options"].apply(len) > 0].reset_index(drop=True)
-
-        # Drop intermediate columns
-        jobs_df = jobs_df.drop(columns=["first_word_company", "merge_key"], errors="ignore")
-
-    return jobs_df
+    return pd.DataFrame(rows).reset_index(drop=True) if rows else jobs_df.iloc[0:0]

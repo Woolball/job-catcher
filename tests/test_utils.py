@@ -7,8 +7,11 @@ from werkzeug.datastructures import FileStorage, MultiDict
 
 from src.utils import (
     InputError,
+    clean_url,
     detect_file_type,
     extract_cv_text,
+    extract_domain,
+    is_blocked_publisher,
     parse_relative_date,
     preprocess_text,
     process_job_dataframe,
@@ -141,3 +144,17 @@ def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
     links = {o["apply_link"] for o in out.iloc[0]["apply_options"]}
     assert links == {"https://linkedin.com/jobs/1", "https://ch.indeed.com/viewjob?jk=1"}
     assert out.iloc[0]["description"].startswith("data analyst")
+
+
+def test_clean_url_keeps_job_ids_and_drops_tracking():
+    assert clean_url("https://boards.greenhouse.io/acme/jobs?gh_jid=123&utm_source=google") == (
+        "https://boards.greenhouse.io/acme/jobs?gh_jid=123"
+    )
+    assert clean_url("https://ch.linkedin.com/jobs/view/1?trk=abc#top") == "https://linkedin.com/jobs/view/1"
+
+
+def test_publisher_helpers():
+    assert extract_domain("https://www.jobs.co.uk/x") == "Jobs"
+    assert extract_domain("https://careers.acme.com/x") == "Acme"
+    assert is_blocked_publisher("https://ch.jooble.org/job/1")
+    assert not is_blocked_publisher("https://lottery.example/jobs/1")  # 'otta' is blocked, but only as a whole label

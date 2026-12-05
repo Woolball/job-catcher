@@ -49,7 +49,24 @@ def test_rank_orders_relevant_jobs_first():
 def test_rank_applies_exclusions_and_handles_empty_results():
     ranked = rank_job_descriptions(JOBS.copy(), CV, ["python"], exclude_keywords=["chef"])
     assert "pastry chef" not in set(ranked["title"])
-    assert rank_job_descriptions(JOBS.copy(), CV, ["python"], exclude_keywords=["a"]).empty
+    assert rank_job_descriptions(JOBS.copy(), CV, ["python"], exclude_keywords=["python", "chef"]).empty
+
+
+def test_keywords_match_whole_words_only():
+    text = "javascript developer for an international team"
+    assert calculate_keyword_scores(["java", "intern"], [text]) == [0.0]
+    assert calculate_keyword_scores(["javascript", "international team"], [text]) == [1.0]
+    jobs = pd.DataFrame({"title": ["a", "b"], "description": ["international role", "intern role"]})
+    kept = rank_job_descriptions(jobs, "role", ["role"], exclude_keywords=["intern"])
+    assert list(kept["description"]) == ["international role"]
+
+
+def test_elite_keywords_use_two_word_phrases():
+    from src.ranking import _reduce_to_terms
+
+    assert _reduce_to_terms("senior project management role", {"project management", "role"}) == (
+        "project management role"
+    )
 
 
 def test_rank_skips_invalid_input():
