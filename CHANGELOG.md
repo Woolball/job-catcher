@@ -6,21 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
+Better matches, about a third less memory, and less computing per search, so the site runs comfortably on Render's 512 MB plan.
+
 ### Added
 
 - Optional error reports to Sentry (`SENTRY_DSN`): the error and where it happened, never CVs, form text, IP addresses or API keys. The privacy FAQ says so.
+- The logs show each source's answer time, how a search's time splits between fetching and ranking, and, at startup, the server's CPU and its vector instructions.
 
 ### Changed
 
-- Lower memory use, so the site fits Render's 512 MB plan: the AI model reads 4 text pieces at a time instead of 8 (peak memory per search 411 → 265 MB on the test set, same scores and speed).
-- Memory freed after each search is handed back to the system, so the server's memory no longer ratchets up with every search.
-- Much lower memory use again, with the same results: pandas, scikit-learn, the langid language model and pdfplumber are gone. Job lists are plain Python lists, the word-overlap pre-selection and the CV's language are worked out directly, PDF CVs are read with PDFium, and the AI model's working memory is handed back sooner. On the x86 test server: idle 240 → 169 MB, one search with a PDF CV 377 → 214 MB at its peak, and four simultaneous 5-title searches, which ran out of memory before, now peak at 264 MB. Installed packages are ~310 MB smaller. Searches without a CV may pick a few different jobs when there are more than 150, because the language of bare search words is now taken as English.
-- Better ranking at no extra cost (NDCG@10 0.57 → 0.60, good matches in the top 10 61% → 66%, "High match" judged good 55% → 59% on the test set): ads whose title contains a searched job title get a bonus, and the CV/ad similarity of German, Swedish and other non-English ads is lined up with the English ones, which the English-only AI model used to score lower across the board. Eleven other embedding models, static embeddings and a reranker were measured and none ranked better ([eval/README.md](eval/README.md)).
-- Less computing per search:
-  - Job ads seen again (a search re-run with other filters, another title or city that finds some of the same jobs, or another visitor) are no longer run through the AI model again: their embeddings are kept in memory for the 2,000 most recent ads (~3.4 MB, `EMBEDDING_CACHE_SIZE`). A repeated search ranks ~15x faster (what remains is the CV, which is never kept).
-  - The AI model reads one text piece at a time, so an ad's score no longer depends on the other ads in the search (it moved by ~0.008 before), which the cache needs. Same speed, less memory; evaluation within noise (see docs/matching.md).
+- **Better ranking at no extra cost**: on the test set, NDCG@10 0.57 → 0.60, good matches in the top 10 61% → 66%, "High match" judged good 55% → 59%.
+  - Ads whose title contains a searched job title get a bonus.
+  - The CV/ad similarity of German, Swedish and other non-English ads is lined up with the English ones. The English-only AI model used to score them lower across the board.
+  - Eleven other embedding models, static embeddings and a reranker were measured, and none ranked better ([eval/README.md](eval/README.md)).
+- **Much lower memory use**, with the same results:
+  - pandas, scikit-learn, the langid language model and pdfplumber are gone. Job lists are plain Python lists, the word-overlap pre-selection and the CV's language are worked out directly, and PDF CVs are read with PDFium. Installed packages are ~310 MB smaller.
+  - Memory freed after each search is handed back to the system, and large blocks stay out of the shared heap, so memory no longer ratchets up with every search.
+  - On the live server, idle memory fell from ~300 to ~190 MB. On an x86 test server limited to 512 MB, four simultaneous 5-title searches with a PDF CV, which ran out of memory before, now peak at ~270 MB.
+- **Less computing per search**:
+  - Job ads seen again aren't run through the AI model again: a search re-run with other filters, another title or city that finds some of the same jobs, or another visitor. Their embeddings are kept in memory for the 2,000 most recent ads (~3.4 MB, `EMBEDDING_CACHE_SIZE`). A repeated search ranks ~15x faster. What remains is the CV, which is never kept.
+  - The AI model reads one text piece at a time, so an ad's score no longer depends on the other ads in the search, which the cache needs.
   - Ad texts are tidied for display twice as fast.
-  - The logs show each source's answer time, how a search's time splits between fetching and ranking, and, at startup, the server's CPU and its vector instructions.
+- Searches without a CV may pick a few different jobs when there are more than 150, because the language of bare search words is now taken as English.
 
 ## [1.0.0] - 2026-12-05
 
@@ -74,5 +83,6 @@ The first stable release: Job Catcher now searches several job sources at once, 
 - Error messages from job sources never include API keys.
 - Per-visitor search limits now also apply per day (default 10 a minute and 60 a day), and the form fields have length limits.
 
-[Unreleased]: https://github.com/Woolball/job-catcher/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Woolball/job-catcher/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Woolball/job-catcher/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Woolball/job-catcher/releases/tag/v1.0.0
