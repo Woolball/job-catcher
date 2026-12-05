@@ -1,6 +1,6 @@
 # Gunicorn reads this file automatically when started from the project root.
-# Sized for Render Starter (512 MB, 0.5 CPU). Load-tested on x86 (as Render runs) at 512 MB: idle ~240 MB, one
-# search with a PDF CV peaks ~340 MB, 4 simultaneous 5-title searches ~450 MB. Needs MALLOC_ARENA_MAX=2 in the
+# Sized for Render Starter (512 MB, 0.5 CPU). Load-tested on x86 (as Render runs) at 512 MB: idle ~170 MB, one
+# search with a PDF CV peaks ~215 MB, 4 simultaneous 5-title searches ~265 MB. Needs MALLOC_ARENA_MAX=2 in the
 # environment, which stops memory creeping up search after search.
 import logging
 import os
