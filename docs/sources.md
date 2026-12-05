@@ -16,7 +16,7 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 
 | Source | Coverage | Key needed | Jobs per title |
 |---|---|---|---|
-| `serpapi` (Google Jobs) | About 100 countries | Paid SerpApi key | Up to 30 |
+| `serpapi` (Google Jobs) | About 100 countries | SerpApi key | Up to 50 |
 | `adzuna` | 19 countries | Free key | Up to 50 |
 | `jobtech` | Sweden only | None | Up to 40 |
 | `bundesagentur` | Germany only | None | Up to 25 |
@@ -26,8 +26,8 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 
 [SerpApi](https://serpapi.com/google-jobs-api) returns Google Jobs results, which gather ads from LinkedIn, Indeed, Glassdoor, company career pages and many other boards. It has the widest coverage, but it is the only paid source.
 
-- **Cost**: every results page (10 jobs) is one paid call. Each job title fetches up to 3 pages (`NUM_SEARCH_PAGES`), and stops early when Google has no more results.
-- **Daily cap**: at most 50 paid calls per UTC day (`SERPAPI_DAILY_CALL_LIMIT`), so a bot or a busy day cannot use up the monthly quota. Past the cap, searches continue with the free sources only. If no free source covers the country either, the visitor sees "Job Catcher has reached its daily search limit. Please try again tomorrow". The count is kept in Redis when it is configured; otherwise in the app's memory, where it resets when the app restarts.
+- **Cost**: every results page (10 jobs) is one paid call. Each job title fetches up to 5 pages (`NUM_SEARCH_PAGES`), so a 5-title search costs up to 25 calls. Paging stops early when Google has no more results.
+- **Daily cap**: at most 100 calls per UTC day (`SERPAPI_DAILY_CALL_LIMIT`), so a bot or a busy day cannot use up the SerpApi allowance. Past the cap, searches continue with the free sources only. If no free source covers the country either, the visitor is told that today's Google Jobs searches are used up and to try again tomorrow. The count is kept in Redis when it is configured; otherwise in the app's memory, where it resets when the app restarts.
 - **Countries**: Google Jobs is not offered everywhere (for example Sweden, Poland, Australia and Ireland are missing). The list of supported countries is in the module, and the source is skipped elsewhere instead of paying for an error. The weekly sources check compares that list with SerpApi's published one and fails if it has changed.
 - **Fallback for towns**: if a town or region returns nothing, the search is repeated for the whole country.
 - **Dates**: Google gives relative dates ("3 days ago", "vor 3 Tagen"). They are converted to real dates, including in the major European languages.

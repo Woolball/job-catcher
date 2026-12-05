@@ -52,7 +52,7 @@ Settings are environment variables; see [`.env.example`](.env.example). The main
 | Variable | Purpose | Default |
 |---|---|---|
 | `SERP_API_KEY` | Google Jobs via SerpApi | empty (off) |
-| `SERPAPI_DAILY_CALL_LIMIT` | Most SerpApi calls per day; after that, only the other sources are used | `50` |
+| `SERPAPI_DAILY_CALL_LIMIT` | Most SerpApi calls per day; after that, only the other sources are used | `100` |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna | empty (off) |
 | `SOURCES` | Which sources to use | all five |
 | `REDIS_HOST`, `REDIS_PORT` | Optional Redis for the cache and rate limits; without it, the app's own memory is used | empty, `6379` |

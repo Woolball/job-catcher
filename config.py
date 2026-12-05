@@ -32,7 +32,7 @@ class Config:
     MAX_JOBS_TO_RANK = _int("MAX_JOBS_TO_RANK", 150)
     # Embeddings of job ads kept in memory for ads seen again (about 1.8 KB each: 2000 = ~3.4 MB); 0 turns it off
     EMBEDDING_CACHE_SIZE = _int("EMBEDDING_CACHE_SIZE", 2000)
-    NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 3)  # SerpApi pages (10 jobs each, 1 paid call each) per title
+    NUM_SEARCH_PAGES = _int("NUM_SEARCH_PAGES", 5)  # SerpApi pages (10 jobs each, 1 paid call each) per title
     INTERVAL_MAPPING = {"month": 30, "week": 7, "3days": 3, "today": 1}
     # Low-quality or spammy job boards, matched against the link's domain
     EXCLUDED_JOB_PUBLISHERS = [
@@ -60,7 +60,7 @@ class Config:
     SERP_API_KEY = os.getenv("SERP_API_KEY", "")
     # Free plan: 250 searches/month plus prepaid extra credits. 50/day keeps a bot from draining the credits;
     # past it, searches continue with the free sources.
-    SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 50)
+    SERPAPI_DAILY_CALL_LIMIT = _int("SERPAPI_DAILY_CALL_LIMIT", 100)
 
     # Free key from https://developer.adzuna.com (the adzuna source is skipped without it)
     ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
