@@ -6,7 +6,7 @@ services:
     name: job-catcher
     runtime: python
     region: frankfurt
-    plan: standard
+    plan: starter  # 0.5 CPU, 512 MB; memory budget in gunicorn.conf.py
     branch: master
     # Download the AI model while building, so a new version starts without fetching it
     buildCommand: pip install -r requirements.txt && python -c "from src.ranking import get_embedder; get_embedder()"
