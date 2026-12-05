@@ -17,10 +17,27 @@ from .text import detect_language, remove_stopwords
 logger = logging.getLogger(__name__)
 
 # Embedding models, run with ONNX Runtime (no PyTorch). Pick one with the EMBEDDING_MODEL setting;
-# eval/evaluate.py compares them on judged CV/job pairs. Prefixes are for models trained with them (e5).
+# eval/evaluate.py compares them on judged CV/job pairs (eval/README.md: none ranks better than minilm-int8, which
+# is also among the fastest). Prefixes are for models trained with them; "cls" pooling takes the first token's
+# output instead of the mean over all tokens, as those models were trained.
+ARCTIC_QUERY = "Represent this sentence for searching relevant passages: "
 EMBEDDING_MODELS = {
     "minilm": {"repo": "sentence-transformers/all-MiniLM-L6-v2", "file": "onnx/model.onnx", "max_seq": 256},
     "minilm-int8": {"repo": "sentence-transformers/all-MiniLM-L6-v2", "file": "onnx/model_quint8_avx2.onnx", "max_seq": 256},
+    "minilm-l12-int8": {"repo": "sentence-transformers/all-MiniLM-L12-v2", "file": "onnx/model_quint8_avx2.onnx",
+                        "max_seq": 256},
+    "bge-small-int8": {"repo": "Xenova/bge-small-en-v1.5", "file": "onnx/model_quantized.onnx", "max_seq": 512,
+                       "pooling": "cls"},
+    "gte-small-int8": {"repo": "Xenova/gte-small", "file": "onnx/model_quantized.onnx", "max_seq": 512},
+    "e5-small-v2-int8": {"repo": "Xenova/e5-small-v2", "file": "onnx/model_quantized.onnx", "max_seq": 512,
+                         "cv_prefix": "query: ", "job_prefix": "passage: "},
+    "arctic-xs-int8": {"repo": "Snowflake/snowflake-arctic-embed-xs", "file": "onnx/model_quantized.onnx",
+                       "max_seq": 512, "pooling": "cls", "cv_prefix": ARCTIC_QUERY},
+    "arctic-s-int8": {"repo": "Snowflake/snowflake-arctic-embed-s", "file": "onnx/model_quantized.onnx",
+                      "max_seq": 512, "pooling": "cls", "cv_prefix": ARCTIC_QUERY},
+    "mxbai-xsmall-int8": {"repo": "mixedbread-ai/mxbai-embed-xsmall-v1", "file": "onnx/model_quantized.onnx",
+                          "max_seq": 512},
+    "bge-micro-int8": {"repo": "TaylorAI/bge-micro-v2", "file": "onnx/model_quantized.onnx", "max_seq": 512},
     "multilingual-minilm-int8": {"repo": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
                                  "file": "onnx/model_quint8_avx2.onnx", "max_seq": 128},
     "multilingual-e5-small-int8": {"repo": "intfloat/multilingual-e5-small", "file": "onnx/model_qint8_avx512_vnni.onnx",
@@ -56,9 +73,9 @@ def model_file(repo, filename):
 
 
 class Embedder:
-    """Sentence embeddings (mean pooling, normalised) from an ONNX model and its tokenizer."""
+    """Sentence embeddings (mean or first-token pooling, normalised) from an ONNX model and its tokenizer."""
 
-    def __init__(self, repo, file, max_seq, cv_prefix="", job_prefix=""):
+    def __init__(self, repo, file, max_seq, cv_prefix="", job_prefix="", pooling="mean"):
         self.tokenizer = Tokenizer.from_file(model_file(repo, "tokenizer.json"))
         self.tokenizer.no_truncation()
         self.tokenizer.no_padding()
@@ -67,6 +84,7 @@ class Embedder:
         self.pad_id = next(i for t in ("[PAD]", "<pad>") if (i := self.tokenizer.token_to_id(t)) is not None)
         self.chunk_tokens = max_seq - 2  # room for the start and end tokens
         self.cv_prefix, self.job_prefix = cv_prefix, job_prefix
+        self.pooling = pooling
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1  # small server; requests already run in parallel threads
         options.enable_cpu_mem_arena = False  # give memory back after each batch
@@ -84,7 +102,7 @@ class Embedder:
         return [[self.cls_id, *ids[i : i + step], self.sep_id] for i in range(0, len(ids), step)]
 
     def _embed_batch(self, chunks):
-        """Normalised mean-pooled embedding of each chunk (what sentence-transformers computes)."""
+        """Normalised pooled embedding of each chunk (what sentence-transformers computes)."""
         width = max(len(c) for c in chunks)
         input_ids = np.full((len(chunks), width), self.pad_id, dtype=np.int64)
         attention = np.zeros((len(chunks), width), dtype=np.int64)
@@ -93,8 +111,11 @@ class Embedder:
             attention[row, : len(chunk)] = 1
         inputs = {"input_ids": input_ids, "attention_mask": attention, "token_type_ids": np.zeros_like(input_ids)}
         hidden = self.session.run(None, {k: v for k, v in inputs.items() if k in self.input_names})[0]
-        mask = attention[:, :, None].astype(np.float32)
-        pooled = (hidden * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1e-9)
+        if self.pooling == "cls":
+            pooled = hidden[:, 0]
+        else:
+            mask = attention[:, :, None].astype(np.float32)
+            pooled = (hidden * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1e-9)
         return pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
 
     def embed(self, texts, max_tokens, prefix=""):
@@ -144,6 +165,14 @@ def use_model(name):
 # ranked barely better than chance there and were dropped. Re-run eval/evaluate.py after changing any of this.
 SEMANTIC_WEIGHT = 0.5
 SEMANTIC_RANGE = (0.21, 0.58)  # 5th-95th percentile of CV/ad cosine similarity (minilm-int8), mapped to 0..1
+# Search-word part = (keyword score + TITLE_WEIGHT x "a searched job title is in the ad's title") / (1 + TITLE_WEIGHT).
+# A job titled with what you searched for is the strongest single sign of a match; results barely change between
+# 0.25 and 1 on the evaluation set.
+TITLE_WEIGHT = 0.5
+# Similarities are lined up per ad language (centre_by_language) only for languages with at least this many ads
+# in the search: one or two ads have no meaningful middle. 3 is on the flat part of the evaluation results
+# (3-4 at batch size 4, 1-8 at batch size 1; eval/README.md).
+MIN_LANGUAGE_GROUP = 3
 # Tiers by rank within the search (share of results from the top): absolute scores vary too much between
 # searches (languages, how detailed the CV is) to mean the same thing everywhere.
 TIER_CUTS = [(0.10, "High match"), (0.35, "Mid match"), (0.70, "Tiny maybe"), (1.01, "Low match")]
@@ -170,6 +199,32 @@ def calculate_keyword_scores(keywords_list, job_texts):
     if not keywords_list or not job_texts:
         return [0.0] * len(job_texts)
     return [sum(contains_term(text, k) for k in keywords_list) / len(keywords_list) for text in job_texts]
+
+
+def calculate_title_scores(search_terms, job_titles):
+    """1 for each job whose title contains one of the searched job titles (whole words), else 0."""
+    if not search_terms:
+        return [0.0] * len(job_titles)
+    return [float(any(contains_term(title, term) for term in search_terms)) for title in job_titles]
+
+
+def centre_by_language(scores, languages, min_group=MIN_LANGUAGE_GROUP):
+    """Shift each language's scores so that its median matches the median of all scores.
+
+    The model reads English far better than other languages, so ads in another language than the CV get lower
+    similarity across the board, good matches included. Comparing each ad with the ads in its own language
+    removes that bias and keeps the order within each language. Languages with fewer than `min_group` ads
+    are left as they are.
+    """
+    scores = np.asarray(scores, dtype=float)
+    languages = np.asarray([language or "unknown" for language in languages])
+    centred = scores.copy()
+    overall = np.median(scores) if len(scores) else 0.0
+    for language in set(languages):
+        same = languages == language
+        if same.sum() >= min_group:
+            centred[same] += overall - np.median(scores[same])
+    return centred.tolist()
 
 
 _TFIDF_WORD = re.compile(r"(?u)\b\w\w+\b")  # words of 2+ letters, as scikit-learn's TfidfVectorizer finds them
@@ -238,9 +293,11 @@ def assign_tiers(scores):
 
 
 def rank_job_descriptions(
-    jobs, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None, max_jobs=150
-):
-    """Score, sort and tier jobs (dicts with a `description`) by how well they match the CV and keywords.
+    jobs, cv_text, preferred_keywords, required_keywords=None, exclude_keywords=None, max_jobs=150,
+    search_terms=None,
+):  # fmt: skip
+    """Score, sort and tier jobs (dicts with a `description`) by how well they match the CV, the keywords and
+    the searched job titles.
 
     Returns new dicts with the scores and `tier` added, best match first.
     """
@@ -268,12 +325,17 @@ def rank_job_descriptions(
     with _ranking_slots:
         similarities = calculate_semantic_scores(cv_text, [job["description"] for job in jobs])
 
+    title_scores = calculate_title_scores(search_terms, [job.get("title") or "" for job in jobs])
+    languages = [detect_language(job["description"]) for job in jobs]
+    centred = centre_by_language(similarities, languages, MIN_LANGUAGE_GROUP)
     low, high = SEMANTIC_RANGE
-    for job, similarity in zip(jobs, similarities, strict=True):
+    for job, similarity, centred_similarity, title_score in zip(jobs, similarities, centred, title_scores, strict=True):
         job["sbert_similarity"] = similarity
-        semantic = min(max((similarity - low) / (high - low), 0.0), 1.0)
+        job["title_score"] = title_score
+        semantic = min(max((centred_similarity - low) / (high - low), 0.0), 1.0)
         keyword = min(max(job["keyword_score"], 0.0), 1.0)
-        job["combined_score"] = (keyword + SEMANTIC_WEIGHT * semantic) / (1 + SEMANTIC_WEIGHT)
+        words = (keyword + TITLE_WEIGHT * title_score) / (1 + TITLE_WEIGHT)
+        job["combined_score"] = (words + SEMANTIC_WEIGHT * semantic) / (1 + SEMANTIC_WEIGHT)
 
     jobs = [jobs[i] for i in best_first([job["combined_score"] for job in jobs])]
     for job, tier in zip(jobs, assign_tiers([job["combined_score"] for job in jobs]), strict=True):

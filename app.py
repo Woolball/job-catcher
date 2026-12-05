@@ -143,6 +143,7 @@ def search_jobs():
             form_input["required_keywords"],
             form_input["exclude_keywords"],
             max_jobs=Config.MAX_JOBS_TO_RANK,
+            search_terms=form_input["search_terms"],
         )
         if not ranked:
             return jsonify({"jobs": [], "message": "No jobs left after applying your exclusions."})

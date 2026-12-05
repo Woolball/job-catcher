@@ -4,6 +4,8 @@ from src.ranking import (
     calculate_keyword_scores,
     calculate_semantic_scores,
     calculate_tfidf_scores,
+    calculate_title_scores,
+    centre_by_language,
     rank_job_descriptions,
 )
 
@@ -21,6 +23,33 @@ CV = "experienced python developer backend services django sql data pipelines"
 def test_keyword_scores():
     assert calculate_keyword_scores(["python", "developer"], ["python developer", "java developer"]) == [1.0, 0.5]
     assert calculate_keyword_scores([], ["anything"]) == [0.0]
+
+
+def test_title_scores_need_a_searched_title_in_the_job_title():
+    titles = ["senior python developer", "developer advocate", "pythonista"]
+    assert calculate_title_scores(["python developer"], titles) == [1.0, 0.0, 0.0]
+    assert calculate_title_scores(["chef", "advocate"], titles) == [0.0, 1.0, 0.0]
+    assert calculate_title_scores([], titles) == [0.0, 0.0, 0.0]
+
+
+def test_centre_by_language_lines_up_each_language_and_keeps_its_order():
+    centred = centre_by_language([0.5, 0.6, 0.2, 0.3], ["en", "en", "de", "de"], min_group=2)
+    assert np.allclose(centred, [0.35, 0.45, 0.35, 0.45])
+    assert np.allclose(centre_by_language([0.1, 0.4], [None, None], min_group=2), [0.1, 0.4])
+
+
+def test_centre_by_language_leaves_small_groups_alone():
+    centred = centre_by_language([0.5, 0.6, 0.7, 0.2], ["en", "en", "en", "de"], min_group=2)
+    assert np.allclose(centred, [0.45, 0.55, 0.65, 0.2])  # the lone German ad is not moved to the middle
+
+
+def test_searched_title_in_job_title_ranks_higher():
+    jobs = [
+        {"title": "sales assistant", "description": "python developer wanted"},
+        {"title": "python developer", "description": "python"},
+    ]
+    ranked = rank_job_descriptions(jobs, "python developer", ["python"], search_terms=["python developer"])
+    assert ranked[0]["title"] == "python developer"
 
 
 def test_tfidf_scores():

@@ -30,7 +30,7 @@ from src.jobs import process_jobs  # noqa: E402
 from src.text import preprocess_text  # noqa: E402
 
 DATA = Path(__file__).parent / "data"
-COMPONENTS = ["keyword_score", "sbert_similarity"]
+COMPONENTS = ["keyword_score", "title_score", "sbert_similarity"]
 
 
 def load_personas():
@@ -57,8 +57,11 @@ def rank_pool(pool):
     """The app's pipeline on one frozen pool; returns the ranked frame (with `id` and `label` columns)."""
     jobs = [{k: v for k, v in j.items() if k not in ("full_description", "snippet")} for j in pool["jobs"]]
     cv_text, keywords = app_inputs(pool)
+    search_terms = [preprocess_text(t) for t in pool["terms"]]
     ranked = pd.DataFrame(
-        ranking.rank_job_descriptions(process_jobs(jobs), cv_text, keywords, max_jobs=Config.MAX_JOBS_TO_RANK)
+        ranking.rank_job_descriptions(
+            process_jobs(jobs), cv_text, keywords, max_jobs=Config.MAX_JOBS_TO_RANK, search_terms=search_terms
+        )
     )
     ranked["label"] = ranked["id"].map(pool["labels"]).fillna(0).astype(int)
     ranked["snippet"] = ranked["id"].map({j["id"]: j["snippet"] for j in pool["jobs"]})

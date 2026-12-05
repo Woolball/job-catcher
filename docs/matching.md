@@ -8,7 +8,7 @@ The ranking code is in [`src/ranking.py`](../src/ranking.py) and the "why it mat
 
 Job Catcher gives every job a score between 0 and 1 from two things:
 
-1. **Search words**: how many of your job-title words and preferred terms appear in the ad.
+1. **Search words**: how many of your job-title words and preferred terms appear in the ad, plus a bonus when the ad's title contains a job title you searched for.
 2. **Meaning**: how close the ad is to your CV in meaning, judged by a small AI language model. This catches ads that describe your experience in different words.
 
 The search words count twice as much as the meaning. Jobs are sorted by this score, and the top 50 are shown with a tag that says where they rank within your search.
@@ -39,6 +39,12 @@ The keyword score is the share of your search words found in the ad, from 0 (non
 
 *Details:* the list of search words is built from your job titles, each word of those titles, and your preferred terms. Preferred terms you typed yourself are counted twice, so they weigh more.
 
+### 4b. Job title bonus
+
+An ad whose title contains one of the job titles you searched for ("Senior Product Designer" when you searched "product designer") gets a bonus. A matching title is the strongest single sign that the job is the kind you want.
+
+*Details:* the title match is 1 or 0 (whole words, like the keyword score). The search-word part of the score is `(keyword score + 0.5 × title match) / 1.5`. Results barely change for bonus weights between 0.25 and 1.
+
 ### 5. Pre-selection when there are many jobs
 
 Comparing meaning is the slow step. If more than 150 jobs are left, only the 150 best word matches go on to the next step.
@@ -53,16 +59,19 @@ A small AI language model turns the CV and each ad into a list of numbers that r
 
 - Model: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), in its int8 (quantised) form, run with ONNX Runtime on the server's CPU. No PyTorch, and no text is sent to an outside AI service.
 - The model reads at most 256 tokens at a time, so texts are embedded in chunks: up to about 500 tokens of each ad (2 chunks) and about 1,000 tokens of the CV (4 chunks). The chunk embeddings are averaged into one embedding per text.
-- Similarity is the cosine similarity of the two embeddings. It is then stretched to 0..1 using the range seen on real CV/ad pairs (0.21 to 0.58, the 5th to 95th percentile), and clipped.
+- Similarity is the cosine similarity of the two embeddings.
+- The model reads English far better than German or Swedish, so an ad in another language than the CV gets a lower similarity whether or not it fits. To remove that bias, each ad's language is detected and the similarities of each language are shifted so that their middle value (median) matches the middle value of the whole search. The order within a language stays the same. A language with fewer than 3 ads in the search is left as it is, because one or two ads have no meaningful middle.
+- The result is stretched to 0..1 using the range seen on real CV/ad pairs (0.21 to 0.58, the 5th to 95th percentile), and clipped.
 - Only one search computes embeddings at a time, which keeps memory use predictable on a small server.
 
 ### 7. Combined score
 
 ```
-combined score = (keyword score + 0.5 × semantic score) / 1.5
+search words   = (keyword score + 0.5 × title match) / 1.5
+combined score = (search words + 0.5 × semantic score) / 1.5
 ```
 
-Both parts are between 0 and 1, so the combined score is too. The weight 0.5 was chosen on the evaluation set described below.
+All parts are between 0 and 1, so the combined score is too. The weights were chosen on the evaluation set described below.
 
 ### 8. Tiers by rank within the search
 
@@ -97,14 +106,18 @@ The current method was chosen by measuring, not guessing. The [ranking evaluatio
 
 Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../eval/README.md):
 
-| | Before | After |
-|---|---|---|
-| NDCG@10 | 0.51 | 0.57 |
-| Good matches in top 10 | 50% | 61% |
-| "High match" judged good | 13% | 55% |
-| Ranking time (14 searches) | 78 s | 27 s |
+| | First version | Earlier December 2026 | Now |
+|---|---|---|---|
+| NDCG@10 | 0.51 | 0.57 | 0.61 |
+| Good matches in top 10 | 50% | 61% | 66% |
+| "High match" judged good | 13% | 55% | 58% |
+| Ranking time (14 searches) | 78 s | 27 s | 25 s |
 
-"Before" was the earlier method, which also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed, and two multilingual models gave no reliable gain.
+The first version also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed.
+
+The latest step added the job title bonus and lined up the similarity of ads in different languages. It improved 8 of the 14 test searches and hurt 2. About half of the test ads are in German or Swedish while the CVs are in English, which is why the language step matters.
+
+Eleven other embedding models were also tested, including multilingual ones, plus "static" models that are much faster, and a second-pass "reranker" model. None ranked better than the current model, and nearly all are slower or need more memory. The full comparison is in [eval/README.md](../eval/README.md).
 
 ## Changing the ranking
 
