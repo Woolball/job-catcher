@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to Job Catcher are listed here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Project documentation: a shorter README, [docs/matching.md](docs/matching.md), [docs/sources.md](docs/sources.md), CONTRIBUTING.md, SECURITY.md and this changelog.
+
+## [1.0.0] - 2026-12-05
+
+The first stable release: Job Catcher now searches several job sources at once, ranks with a lighter and measurably better method, and has tests, CI and cost limits.
+
+### Added
+
+- **Several job sources in one search**, run in parallel: Google Jobs via SerpApi, Adzuna (19 countries, including Australia, New Zealand and Poland), Arbetsförmedlingen's JobTech (Sweden), the Bundesagentur für Arbeit (Germany) and Jobicy (remote jobs). A failing source is skipped instead of breaking the search, and each search logs how many jobs each source contributed.
+- Duplicate ads from different sources are merged into one result that keeps the fullest description and every apply link.
+- Adzuna ads show the "Adzuna" credit its terms require.
+- **Cache and cost limits**: results are cached per source (in Redis when configured, otherwise in memory); SerpApi is capped at 50 paid calls a day, after which searches continue with the free sources; Google Jobs is skipped in countries where it isn't offered; paging stops when Google has no more results; a search with no results for a town is widened to the whole country; at most 5 job titles per search and 150 jobs ranked in full.
+- **Ranking evaluation** (`eval/`): 14 anonymised CVs and 523 jobs judged 0-3, used to choose the ranking method. See [eval/README.md](eval/README.md).
+- **"Why it matched"**: each job lists up to 5 words or phrases from the CV that also appear in the ad.
+- **Ad excerpts** on each job card, with Show more / Show less.
+- **Search progress**: a spinner and stage text while a search runs, a disabled search button, and a way to cancel.
+- **Errors shown on the page** (announced to screen readers) instead of pop-ups.
+- **SEO basics**: meta description, sharing tags (Open Graph and Twitter), canonical link and `/sitemap.xml`, all built from the new `SITE_URL` setting.
+- The country field is pre-selected from the visitor's location when Cloudflare provides it.
+- Google Jobs is searched in the local language, and posted dates are read in the major European languages.
+- **Tests and CI**: an offline test suite (job sources are tested against recorded responses), a GitHub Actions workflow that runs lint, format check, a dependency-lock check and the tests on every push and pull request, a weekly check of the free job sources and of SerpApi's country list, and monthly grouped Dependabot updates.
+- uv project setup with a lockfile, a gunicorn configuration and a `/healthz` health check kept out of the access log.
+
+### Changed
+
+- **The AI model runs with ONNX Runtime instead of PyTorch**: the same scores with far less memory and a much smaller install.
+- **New ranking**: score = search-word match plus half-weight CV/ad similarity, using the int8 version of all-MiniLM-L6-v2, with tiers set by rank within each search. On the evaluation set, NDCG@10 rose from 0.51 to 0.57, good matches in the top 10 from 50% to 61%, "High match" judged good from 13% to 55%, and ranking became about 3 times faster. See [docs/matching.md](docs/matching.md).
+- The lowest tier is now called "Low match" (was "Irrelevant").
+- Rankings run one at a time to keep memory use predictable.
+- Keywords and exclusions match whole words only: excluding "intern" no longer hides "international".
+- CVs are embedded up to about 1,000 tokens instead of about 500, in batches that match the model's reference output.
+- Apply links keep job ID parameters and drop only tracking ones; the job board blocklist matches domains instead of substrings.
+- Rate limits use the visitor IP forwarded by Cloudflare.
+- Page copy, "How it works" and the FAQ describe the current sources and matching method; the 2024 service notice is replaced by a coverage line.
+- The mobile menu is readable (dark links and icon on the white panel) and closes after a link is tapped; the avatar no longer sits off-screen on narrow screens.
+
+### Removed
+
+- The JSearch fetcher and the JobSpy scraper.
+- TF-IDF and "elite keyword" scores from the final ranking (they ranked barely better than chance). TF-IDF is still used to pre-select jobs when there are more than 150.
+- Google Cloud Translate for reading posted dates, and the credentials it needed.
+
+### Security
+
+- Job ads and other text from the job sources are inserted into the page as plain text, never as HTML, closing cross-site scripting (XSS) holes.
+- A strict Content Security Policy and other security headers on every response.
+- CVs are processed in memory and never saved; previously they were written to an `uploads/` folder. Uploaded files are checked by their content, not their name.
+- Error messages from job sources never include API keys.
+- Per-visitor search limits now also apply per day (default 10 a minute and 60 a day), and the form fields have length limits.
