@@ -84,6 +84,21 @@ def test_search_returns_readable_description_excerpt(client):
     assert by_title[MALICIOUS]["display_description"] == MALICIOUS
 
 
+def test_sitemap_lists_the_home_page(client):
+    response = client.get("/sitemap.xml")
+    assert response.status_code == 200
+    assert response.mimetype == "application/xml"
+    assert b"<loc>https://job-catcher.onrender.com/</loc>" in response.data
+    assert b"Sitemap: https://job-catcher.onrender.com/sitemap.xml" in client.get("/robots.txt").data
+
+
+def test_home_page_has_seo_tags(client):
+    html = client.get("/").data
+    assert b'<link rel="canonical" href="https://job-catcher.onrender.com/">' in html
+    assert b'<meta name="description"' in html
+    assert b'property="og:title"' in html and b'name="twitter:card"' in html
+
+
 def test_invalid_file_is_rejected(client):
     data = {**FORM, "cv_file": (BytesIO(b"\xff\xd8\xff\xe0"), "photo.jpg")}
     response = client.post("/search-jobs", data=data, content_type="multipart/form-data")

@@ -50,6 +50,7 @@ All settings are environment variables (see [`.env.example`](.env.example)); def
 | `REDIS_HOST` / `REDIS_PORT` | Optional Redis for shared cache and rate limits | empty / `6379` |
 | `CACHE_TTL_SECONDS` | How long identical searches are cached | `21600` (6 h) |
 | `DUMP_RESULTS` | Write ranked results to `data/dump_search.csv` (local debugging) | `false` |
+| `SITE_URL` | Public address used in the canonical link, sharing tags and `/sitemap.xml` | `https://job-catcher.onrender.com` |
 
 To experiment with the matching logic, see [`src/ranking.py`](src/ranking.py).
 
