@@ -4,8 +4,6 @@ import threading
 import numpy as np
 import onnxruntime as ort
 from huggingface_hub import hf_hub_download
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 from tokenizers import Tokenizer
 
 from config import Config
@@ -24,7 +22,10 @@ EMBEDDING_MODELS = {
     "multilingual-e5-small-int8": {"repo": "intfloat/multilingual-e5-small", "file": "onnx/model_qint8_avx512_vnni.onnx",
                                    "max_seq": 512, "cv_prefix": "query: ", "job_prefix": "passage: "},
 }  # fmt: skip
-BATCH_SIZE = 8  # small batches keep peak memory low on a 512 MB server
+# Chunks per model call. Memory grows with it (x86, ~90 jobs: 8 -> +136 MB, 4 -> +51 MB, 2 -> +26 MB over idle)
+# and speed barely changes. Batch size slightly changes scores (the int8 model scales numbers per batch); 4 scores
+# the same as 8 on the evaluation set (eval/README.md).
+BATCH_SIZE = 4
 
 # How much text is embedded (in tokens): job ads are mostly covered by ~500; CVs get more room.
 JOB_MAX_TOKENS = 508
@@ -148,6 +149,10 @@ def calculate_tfidf_scores(cv_text, job_texts):
     """Cosine similarity between the CV and each job using TF-IDF word weights."""
     if not cv_text or not job_texts:
         return [0.0] * len(job_texts)
+    # Imported here: scikit-learn costs ~65 MB of memory and is only needed for very large result sets
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
     documents = [cv_text] + job_texts
     # A new vectorizer per call (thread safety). Dropping words found in >80% of documents
     # only makes sense with enough documents.
