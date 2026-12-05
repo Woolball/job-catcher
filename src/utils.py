@@ -200,28 +200,31 @@ def dump_ranked_jobs(ranked_jobs_df, file_path):
 # Dates
 # ---------------------------------------------------------------------------
 
-_RELATIVE_UNITS = {
-    "minute": timedelta(minutes=1),
-    "min": timedelta(minutes=1),
-    "hour": timedelta(hours=1),
-    "hr": timedelta(hours=1),
-    "day": timedelta(days=1),
-    "week": timedelta(weeks=1),
-    "month": timedelta(days=30),
-    "year": timedelta(days=365),
-}
-_RELATIVE_PATTERN = re.compile(r"(\d+)\+?\s*(minute|min|hour|hr|day|week|month|year)s?\b", re.IGNORECASE)
+# Google shows "posted" dates in the local language ("3 days ago", "vor 3 Tagen", "il y a 3 jours", ...).
+# The word after the number is matched by its start, checked in this order.
+_RELATIVE_UNITS = (
+    (("minut", "min"), timedelta(minutes=1)),
+    (("hour", "hr", "stund", "heure", "ora", "ore", "hora", "uur"), timedelta(hours=1)),
+    (("day", "tag", "jour", "giorn", "día", "dia", "dag"), timedelta(days=1)),
+    (("week", "woch", "semaine", "settiman", "semana"), timedelta(weeks=1)),
+    (("month", "monat", "mois", "mes", "maand"), timedelta(days=30)),
+    (("year", "jahr", "année", "an", "año", "ano", "jaar"), timedelta(days=365)),
+)
+_RELATIVE_PATTERN = re.compile(r"(\d+)\+?\s*([^\W\d_]+)")
+_YESTERDAY_WORDS = ("yesterday", "gestern", "hier", "ieri", "ayer", "ontem", "gisteren")
 
 
 def parse_relative_date(text, now=None):
-    """Turn English relative dates like '3 days ago' or '1 week ago' into a datetime. Unknown -> now."""
+    """Turn relative dates like '3 days ago' or 'vor 2 Wochen' into a datetime. Unknown -> now."""
     now = now or datetime.now(UTC)
     if not isinstance(text, str):
         return now
-    match = _RELATIVE_PATTERN.search(text)
-    if match:
-        return now - int(match.group(1)) * _RELATIVE_UNITS[match.group(2).lower()]
-    if "yesterday" in text.lower():
+    text = text.lower()
+    for number, word in _RELATIVE_PATTERN.findall(text):
+        for prefixes, unit in _RELATIVE_UNITS:
+            if word.startswith(prefixes):
+                return now - int(number) * unit
+    if any(w in text.split() for w in _YESTERDAY_WORDS):
         return now - timedelta(days=1)
     return now
 

@@ -31,7 +31,7 @@ def rename_serpapi_columns(jobs_df):
 
 
 def _cache_key(params):
-    identity = "|".join(f"{k}={params[k]}" for k in ("q", "location", "gl", "hl"))
+    identity = "|".join(f"{k}={params[k]}" for k in ("q", "location", "gl"))
     return "serpapi:" + hashlib.sha256(identity.encode()).hexdigest()
 
 
@@ -63,7 +63,6 @@ async def fetch_jobs_for_search_term(session, search_term, country, location):
         "q": search_term,
         "location": location or country["name"],
         "gl": country["code"],
-        "hl": "en",  # English UI text, so "posted 3 days ago" can be parsed without translation
     }
     key = _cache_key(params)
     cached = cache.get_json(key)

@@ -118,6 +118,12 @@ def test_parse_relative_date():
     assert parse_relative_date("yesterday", now) == now - timedelta(days=1)
     assert parse_relative_date("Just posted", now) == now
     assert parse_relative_date(None, now) == now
+    assert parse_relative_date("vor 3 Tagen", now) == now - timedelta(days=3)
+    assert parse_relative_date("il y a 2 semaines", now) == now - timedelta(weeks=2)
+    assert parse_relative_date("5 giorni fa", now) == now - timedelta(days=5)
+    assert parse_relative_date("hace 1 mes", now) == now - timedelta(days=30)
+    assert parse_relative_date("vor 4 Stunden", now) == now - timedelta(hours=4)
+    assert parse_relative_date("Gestern", now) == now - timedelta(days=1)
 
 
 def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():

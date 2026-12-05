@@ -37,7 +37,7 @@ def test_fetch_paginates_caches_and_maps_columns(monkeypatch):
     monkeypatch.setattr(serpapi, "_get_page", fake_get_page)
     df = asyncio.run(serpapi.fetch_jobs(["data analyst"], COUNTRY, "", "week"))
 
-    assert len(calls) == 2 and calls[0]["hl"] == "en" and calls[1]["next_page_token"] == "t"
+    assert len(calls) == 2 and "hl" not in calls[0] and calls[1]["next_page_token"] == "t"
     assert list(df["title"]) == ["Job 1", "Job 2"]
     assert df.iloc[0]["company"] == "Acme"
     assert df.iloc[0]["apply_options"] == [{"publisher": "LinkedIn", "apply_link": "https://linkedin.com/jobs/1"}]
