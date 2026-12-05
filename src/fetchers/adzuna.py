@@ -1,7 +1,8 @@
 """Adzuna job search API (https://developer.adzuna.com). Free key; covers countries Google Jobs doesn't (AU, NZ, PL).
 
 Terms: each displayed Adzuna ad must carry an "Adzuna" label (at least 116x23 px) linking to the local Adzuna
-site; `attribution()` provides it and the job card shows it. Descriptions are snippets (~500 characters).
+site; `attribution()` provides it. The job card shows it on the ad's "Adzuna" apply link (it goes to the local
+Adzuna site), or as a separate label when there is no such link. Descriptions are snippets (~500 characters).
 """
 
 from config import Config

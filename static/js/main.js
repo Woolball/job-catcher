@@ -262,18 +262,30 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(Boolean)
             .forEach(part => card.append(part));
 
+        // Some sources require a credit on each of their ads (Adzuna: the word "Adzuna", at least 116x23 px, linking
+        // to its local site). When the ad's apply link already is that link, it carries the credit, saving a line.
+        const credits = (job.attribution || []).map(credit => ({ ...credit, url: safeUrl(credit.url) })).filter(c => c.url);
+        const hostOf = url => url.hostname.replace(/^www\./, '');
         const links = el('ul', 'list-inline mb-0');
-        (job.apply_options || []).map(applyLinkItem).filter(Boolean).forEach(item => links.append(item));
+        const credited = new Set();
+        (job.apply_options || []).forEach(option => {
+            const item = applyLinkItem(option);
+            if (!item) return;
+            const link = item.querySelector('a');
+            const credit = credits.find(c => hostOf(new URL(link.href)) === hostOf(c.url) && option.publisher === c.label);
+            if (credit) {
+                link.classList.add('credit-link');
+                credited.add(credit);
+            }
+            links.append(item);
+        });
         const linksWrapper = el('div', 'mt-2');
         linksWrapper.append(links);
         card.append(linksWrapper);
 
-        // Credits some job sources require on each of their ads (e.g. Adzuna: a labelled link to its local site)
-        (job.attribution || []).forEach(credit => {
-            const url = safeUrl(credit.url);
-            if (!url) return;
+        credits.filter(credit => !credited.has(credit)).forEach(credit => {
             const link = el('a', 'source-credit', credit.label);
-            link.href = url.href;
+            link.href = credit.url.href;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             card.append(link);

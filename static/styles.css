@@ -619,6 +619,13 @@ main section[id] {
 }
 .source-credit::before { content: "Jobs by "; font-weight: 400; }
 
+/* An apply link that also serves as the source's required credit (Adzuna: at least 116x23 px) */
+.credit-link {
+    min-width: 116px;
+    min-height: 23px;
+    text-align: left;
+}
+
 /* Search progress, shown in the results area while a search runs */
 #search {
     scroll-margin-top: 90px; /* stay clear of the fixed navbar when scrolled into view */
