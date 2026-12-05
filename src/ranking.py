@@ -10,7 +10,7 @@ from tokenizers import Tokenizer
 
 from config import Config
 
-from .utils import detect_language, remove_stopwords
+from .text import detect_language, remove_stopwords
 
 logger = logging.getLogger(__name__)
 

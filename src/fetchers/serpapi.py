@@ -10,7 +10,7 @@ import aiohttp
 from config import Config
 
 from .. import cache
-from ..utils import find_relative_date, parse_relative_date
+from ..dates import find_relative_date, parse_relative_date
 from . import QuotaExceeded, job
 
 logger = logging.getLogger(__name__)

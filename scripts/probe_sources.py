@@ -23,7 +23,7 @@ import pandas as pd  # noqa: E402
 
 from config import Config  # noqa: E402
 from src.fetchers import aggregate, http, serpapi, title_matches  # noqa: E402
-from src.utils import process_job_dataframe  # noqa: E402
+from src.jobs import process_job_dataframe  # noqa: E402
 
 # (search term, country name, country code, region). Mix of countries each source covers, English and local terms.
 MATRIX = [

@@ -28,7 +28,7 @@ from config import Config  # noqa: E402
 from eval.personas import PERSONAS  # noqa: E402
 from src.fetchers import bundesagentur, http, iso_utc, jobicy, jobtech, title_matches  # noqa: E402
 from src.fetchers import job as make_job  # noqa: E402
-from src.utils import html_to_text  # noqa: E402
+from src.text import html_to_text  # noqa: E402
 
 DATA = Path(__file__).parent / "data"
 RESUMES_URL = "https://datasets-server.huggingface.co/rows?dataset=opensporks/resumes&config=default&split=train"
