@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const stages = [
             [0, 'Searching job boards…'],
             [7000, 'Merging duplicates…'],
-            [12000, hasCv ? 'Matching jobs to your CV…' : 'Ranking jobs by your search words…'],
+            [12000, hasCv ? 'Matching jobs to your CV…' : 'Ranking jobs by your keywords…'],
             [35000, 'Still working. Big searches can take up to a minute…'],
         ];
         stageTimers = stages.map(([delay, text]) => setTimeout(() => { searchStage.textContent = text; }, delay));

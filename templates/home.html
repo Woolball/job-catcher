@@ -75,9 +75,9 @@
                             </h1>
 
                             <ul class="lead mb-4 list-unstyled">
-                                <li>Searches several job sites at once</li>
-                                <li>Puts the jobs that fit your CV first</li>
-                                <li>Works in about 100 countries</li>
+                                <li>One search across major job sources</li>
+                                <li>Every result ranked against your CV</li>
+                                <li>Coverage in about 100 countries</li>
                             </ul>
                             <div class="banner-tag mb-3">
                                 free, private, open source
@@ -139,7 +139,7 @@
                                         </div>
 
                                         <h5 class="mb-2">Add your CV for better matches</h5>
-                                        <p class="text-muted small mb-3">Optional. PDF, Word (.docx), RTF or text, up to 2 MB. Your CV is read in memory and never stored.</p>
+                                        <p class="text-muted small mb-3">Optional. PDF, DOCX, RTF or TXT, up to 2 MB. Processed in memory, never stored.</p>
 
                                         <div class="form-floating mb-3">
                                             <input type="file" class="form-control" id="cv_file" name="cv_file" accept=".pdf,.docx,.rtf,.txt">
@@ -147,14 +147,14 @@
                                         </div>
 
                                         <h5 class="mb-1">Preferred keywords</h5>
-                                        <p class="text-muted small mb-2">Jobs that mention these rank higher.</p>
+                                        <p class="text-muted small mb-2">Boost listings that mention these terms.</p>
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
                                             <label for="preferred_keywords">E.g. social research, senior manager</label>
                                         </div>
 
                                         <h5 class="mb-1">Exclude keywords</h5>
-                                        <p class="text-muted small mb-2">Jobs that mention these are hidden.</p>
+                                        <p class="text-muted small mb-2">Hide listings that mention these terms.</p>
                                         <div class="form-floating mb-3">
                                             <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Terms to exclude" maxlength="500">
                                             <label for="exclude_keywords">E.g. junior, internship</label>
@@ -189,35 +189,35 @@
                     <h2 class="text-center mb-4">How it works</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. Job Catcher saves you time by showing the most relevant jobs first. Here's how:</p>
+                            <p class="lead text-center mb-5">Job search is <a href="https://medium.com/p/1624d5f8a608" target="_blank" rel="noopener noreferrer">time-consuming and stressful</a>. Job Catcher cuts through the noise by putting the most relevant listings first. Here's how:</p>
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-search fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">1. Collect</h4>
+                                        <h4 class="mb-0">Aggregation</h4>
                                     </div>
-                                    <p>Asks several sources at once: Google Jobs, Adzuna, the public job services of Sweden and Germany, and a remote-job board. The same job listed on several sites is shown once.</p>
+                                    <p>Queries Google Jobs, Adzuna, the public employment services of Sweden and Germany, and Jobicy in parallel, then merges duplicate listings into a single result.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-diagram-3 fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">2. Compare with your CV</h4>
+                                        <h4 class="mb-0">Semantic matching</h4>
                                     </div>
-                                    <p>A small AI model (<a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a>) compares the meaning of your CV with each ad, so it finds jobs that describe your experience in other words.</p>
+                                    <p>A compact language model (<a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener noreferrer">all-MiniLM-L6-v2</a>) compares your CV with each ad by meaning rather than wording, so relevant roles surface even when they are described differently.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-list-check fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">3. Check your words</h4>
+                                        <h4 class="mb-0">Keyword matching</h4>
                                     </div>
-                                    <p>Counts which of your job titles and keywords each ad mentions, with extra weight when the job's title is one you searched for.</p>
+                                    <p>Measures how many of your job titles and keywords each ad contains, with extra weight for listings whose title matches a role you searched for.</p>
                                 </div>
                                 <div class="col-md-6 mb-4">
                                     <div class="d-flex align-items-center mb-3">
                                         <i class="bi bi-bar-chart-line fs-2 text-primary me-3"></i>
-                                        <h4 class="mb-0">4. Rank</h4>
+                                        <h4 class="mb-0">Scoring &amp; ranking</h4>
                                     </div>
-                                    <p>Combines both into one score and shows your best matches first. It was first tuned with rankings by human experts, then refined by testing on 14 real CVs and over 500 job ads, each rated for fit.</p>
+                                    <p>Both signals combine into a single score. The weighting was first tuned against rankings by human experts, and has since been refined on 14 real CVs and more than 500 rated job ads.</p>
                                 </div>
                             </div>
                         </div>
@@ -230,7 +230,7 @@
                     <h2 class="text-center mb-4">Support the Project</h2>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
-                            <p class="lead text-center mb-5">Job Catcher is free and open source. Your support keeps it running and improving.</p>
+                            <p class="lead text-center mb-5">Job Catcher is free, independent and open source. Your support covers hosting and data costs and keeps it improving.</p>
                             <div class="row">
                                 <div class="col-md-4 mb-4">
                                     <div class="text-center mb-3">
@@ -323,10 +323,10 @@
                                 <div id="collapseSearchTips" class="accordion-collapse collapse show" aria-labelledby="headingSearchTips" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
                                         <ul>
-                                            <li>Enter several job titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>. Less relevant results are ranked lower, so a broad search is fine.</li>
-                                            <li>Outside English-speaking countries, add job titles in the local language too <em>(e.g. Pflegefachkraft in Germany)</em>: many ads are written only in that language.</li>
-                                            <li>Upload your CV: matching against it makes the ranking much more accurate.</li>
-                                            <li>Add preferred keywords that stand out in your profile <em>(e.g. agile, risk management, team leadership)</em>.</li>
+                                            <li>Cast a wide net: list several titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>. Weaker matches are ranked lower, so breadth costs you nothing.</li>
+                                            <li>Outside English-speaking markets, include titles in the local language <em>(e.g. Pflegefachkraft in Germany)</em>: many listings are published only in that language.</li>
+                                            <li>Upload your CV: it gives the ranking far more to work with than job titles alone.</li>
+                                            <li>Add preferred keywords that define your profile <em>(e.g. agile delivery, risk management, team leadership)</em>.</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -343,7 +343,7 @@
                                     <div class="accordion-body">
                                         <p>Job Catcher searches the sources that cover your country, all at once:</p>
                                         <ul>
-                                            <li><strong>Google Jobs</strong>, which gathers ads from job boards such as LinkedIn, Indeed and Glassdoor and from company career pages, in about 100 countries. Job Catcher can run a limited number of Google searches a day; after that, the other sources are used.</li>
+                                            <li><strong>Google Jobs</strong>, which gathers ads from job boards such as LinkedIn, Indeed and Glassdoor and from company career pages, in about 100 countries. Google searches are subject to a daily quota; once it is reached, results come from the other sources.</li>
                                             <li><strong>Adzuna</strong>, in 19 countries including the UK, the US, Australia and much of Europe.</li>
                                             <li>The public job services of <strong>Sweden</strong> and <strong>Germany</strong>.</li>
                                             <li><strong>Jobicy</strong> for remote jobs.</li>
@@ -362,8 +362,8 @@
                                 </h2>
                                 <div id="collapseMultilingual" class="accordion-collapse collapse" aria-labelledby="headingMultilingual" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Yes: you can search and upload your CV in any language.</p>
-                                        <p>The AI model understands English best. To keep ads in other languages from being ranked lower just for their language, each language's ads are compared on a level footing. Keyword matching works the same in every language.</p>
+                                        <p>Yes. You can search and upload your CV in any language.</p>
+                                        <p>The language model is strongest in English, so scores are calibrated per language to keep listings in other languages from being penalised for their language alone. Keyword matching works identically in every language.</p>
                                     </div>
                                 </div>
                             </div>
@@ -379,13 +379,13 @@
                                     <div class="accordion-body">
                                         <p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
                                         <ul>
-                                            <li>Your CV is read in memory to rank the results and discarded right away. It is never saved.</li>
+                                            <li>Your CV is processed in memory to rank the results and discarded immediately. It is never stored.</li>
                                             <li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
                                             <li>Your IP address is used only to limit how many searches one visitor can run (10 a minute, 60 a day), and is kept no longer than a day.</li>
                                             <li>Server logs keep only technical information (e.g. number of job titles, country, errors) for a short time. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so it can be fixed.</li>
                                             <li>The site is hosted by <a href="https://render.com/" target="_blank" rel="noopener noreferrer">Render</a> in Frankfurt. Page styles are loaded from jsDelivr, and job board icons from DuckDuckGo.</li>
                                         </ul>
-                                        <p>Job Catcher collects and ranks ads from other sites. It can't check every ad: some may be expired or of low quality. Always check the details on the employer's or job board's site before applying.</p>
+                                        <p>Job Catcher aggregates and ranks listings published elsewhere and cannot verify each one; some may be outdated or of low quality. Please confirm the details on the employer's or job board's site before applying.</p>
                                     </div>
                                 </div>
                             </div>
