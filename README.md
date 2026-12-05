@@ -73,14 +73,14 @@ uv run pytest           # all tests, offline (no paid API calls)
 
 ## Deployment
 
-The live site runs on [Render](https://render.com/) as a Python web service:
+The live site runs on [Render](https://render.com/): a Python web service plus a free Key Value (Redis) instance, both described in [`render.yaml`](render.yaml).
 
-- **Build command**: `pip install -r requirements.txt` (after changing dependencies, run `./scripts/export-requirements.sh` to regenerate it from `uv.lock`).
-- **Start command**: `gunicorn app:app` (one worker with 4 threads, so only one copy of the AI model is in memory; settings in [`gunicorn.conf.py`](gunicorn.conf.py)).
+- **Build**: installs `requirements.txt` (after changing dependencies, run `./scripts/export-requirements.sh` to regenerate it from `uv.lock`) and downloads the AI model, so a new version starts without fetching it.
+- **Start**: `gunicorn app:app` (one worker with 4 threads, so only one copy of the AI model is in memory; settings in [`gunicorn.conf.py`](gunicorn.conf.py)).
 - **Health check path**: `/healthz`.
-- **Environment variables**: set the keys from the table above in the Render dashboard. For Redis, point `REDIS_HOST` at a Render Key Value instance.
+- **Environment variables**: the keys from the table above are set in the Render dashboard. `MALLOC_ARENA_MAX=2` keeps memory flat over many searches; `HF_HOME` keeps the downloaded model inside the project folder.
 
-Auto-deploy is off: merging into `master` does not change the live site until a deploy is started from the Render dashboard.
+Auto-deploy runs after CI: a push to `master` goes live once the [CI checks](.github/workflows/ci.yml) pass.
 
 ## Contributing and security
 
@@ -88,7 +88,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Changes a
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+GNU AGPL v3. See [LICENSE](LICENSE).
 
 ## Acknowledgements
 

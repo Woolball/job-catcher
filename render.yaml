@@ -1,0 +1,43 @@
+# The live site's Render setup as code (https://render.com/docs/blueprint-spec).
+# The services were created in the dashboard; this file records their settings and can recreate them
+# from scratch (Render dashboard > New > Blueprint). Secret keys are entered in the dashboard, never here.
+services:
+  - type: web
+    name: job-catcher
+    runtime: python
+    region: frankfurt
+    plan: standard
+    branch: master
+    # Download the AI model while building, so a new version starts without fetching it
+    buildCommand: pip install -r requirements.txt && python -c "from src.ranking import get_embedder; get_embedder()"
+    startCommand: gunicorn app:app  # workers and threads: gunicorn.conf.py
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass  # go live after a push to master once CI has passed
+    envVars:
+      - key: HF_HOME  # inside the project folder, the only one kept from build to run
+        value: /opt/render/project/src/.cache/huggingface
+      - key: MALLOC_ARENA_MAX  # stops memory creeping up search after search
+        value: "2"
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: job-catcher-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: job-catcher-redis
+          property: port
+      - key: SERP_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+
+  - type: keyvalue
+    name: job-catcher-redis
+    region: frankfurt
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []  # reachable only from services in the same account

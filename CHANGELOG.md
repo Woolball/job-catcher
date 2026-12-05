@@ -6,10 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
-
-- Project documentation: a shorter README, [docs/matching.md](docs/matching.md), [docs/sources.md](docs/sources.md), CONTRIBUTING.md, SECURITY.md and this changelog.
-
 ## [1.0.0] - 2026-12-05
 
 The first stable release: Job Catcher now searches several job sources at once, ranks with a lighter and measurably better method, and has tests, CI and cost limits.
@@ -30,6 +26,8 @@ The first stable release: Job Catcher now searches several job sources at once, 
 - Google Jobs is searched in the local language, and posted dates are read in the major European languages.
 - **Tests and CI**: an offline test suite (job sources are tested against recorded responses), a GitHub Actions workflow that runs lint, format check, a dependency-lock check and the tests on every push and pull request, a weekly check of the free job sources and of SerpApi's country list, and monthly grouped Dependabot updates.
 - uv project setup with a lockfile, a gunicorn configuration and a `/healthz` health check kept out of the access log.
+- `render.yaml` describing the Render setup; the AI model is downloaded at build time, and a push to `master` deploys once CI passes.
+- Project documentation: a shorter README, [docs/matching.md](docs/matching.md), [docs/sources.md](docs/sources.md), CONTRIBUTING.md, SECURITY.md and this changelog.
 
 ### Changed
 
@@ -37,6 +35,7 @@ The first stable release: Job Catcher now searches several job sources at once, 
 - **New ranking**: score = search-word match plus half-weight CV/ad similarity, using the int8 version of all-MiniLM-L6-v2, with tiers set by rank within each search. On the evaluation set, NDCG@10 rose from 0.51 to 0.57, good matches in the top 10 from 50% to 61%, "High match" judged good from 13% to 55%, and ranking became about 3 times faster. See [docs/matching.md](docs/matching.md).
 - The lowest tier is now called "Low match" (was "Irrelevant").
 - Rankings run one at a time to keep memory use predictable.
+- The code is split into small modules (`src/text.py`, `src/cv.py`, `src/forms.py`, `src/jobs.py`, `src/dates.py`, `src/errors.py`) with type hints, replacing `utils.py`; tests are split to match.
 - Keywords and exclusions match whole words only: excluding "intern" no longer hides "international".
 - CVs are embedded up to about 1,000 tokens instead of about 500, in batches that match the model's reference output.
 - Apply links keep job ID parameters and drop only tracking ones; the job board blocklist matches domains instead of substrings.
@@ -49,6 +48,7 @@ The first stable release: Job Catcher now searches several job sources at once, 
 - The JSearch fetcher and the JobSpy scraper.
 - TF-IDF and "elite keyword" scores from the final ranking (they ranked barely better than chance). TF-IDF is still used to pre-select jobs when there are more than 150.
 - Google Cloud Translate for reading posted dates, and the credentials it needed.
+- The unused Procfile.
 
 ### Security
 
