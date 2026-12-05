@@ -9,6 +9,7 @@ from src.utils import (
     InputError,
     clean_url,
     detect_file_type,
+    excerpt,
     extract_cv_text,
     extract_domain,
     is_blocked_publisher,
@@ -16,6 +17,7 @@ from src.utils import (
     preprocess_text,
     process_job_dataframe,
     split_terms,
+    tidy_description,
     validate_and_clean_input,
 )
 
@@ -150,6 +152,37 @@ def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
     links = {o["apply_link"] for o in out.iloc[0]["apply_options"]}
     assert links == {"https://linkedin.com/jobs/1", "https://ch.indeed.com/viewjob?jk=1"}
     assert out.iloc[0]["description"].startswith("data analyst")
+
+
+def test_process_job_dataframe_keeps_readable_description():
+    jobs = pd.DataFrame(
+        {
+            "title": ["Data Analyst", "Chef"],
+            "company": ["Acme", "Bistro"],
+            "description": ["We use SQL & Python.\n\n\n\n  Apply   today!  ", None],
+            "date_posted": [None, None],
+            "apply_options": [
+                [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
+                [{"publisher": "Bistro", "apply_link": "https://bistro.example/jobs/2"}],
+            ],
+        }
+    )
+    out = process_job_dataframe(jobs)
+    assert out.iloc[0]["display_description"] == "We use SQL & Python.\n\nApply today!"
+    assert out.iloc[0]["description"] == "data analyst we use sql python apply today"
+    assert out.iloc[1]["display_description"] == ""
+
+
+def test_tidy_description_and_excerpt():
+    assert tidy_description(None) == ""
+    assert tidy_description(" a \u00a0 b \n\n\n\nc ") == "a b\n\nc"
+    assert tidy_description("## Your tasks\n- Plan our **strategy**\n- C# and snake__case, __Apply now__") == (
+        "Your tasks\n- Plan our strategy\n- C# and snake__case, Apply now"
+    )
+    assert excerpt("short", 10) == "short"
+    assert excerpt(None, 10) == ""
+    cut = excerpt("word " * 400, 1500)
+    assert len(cut) <= 1501 and cut.endswith("word…")
 
 
 def test_clean_url_keeps_job_ids_and_drops_tracking():

@@ -8,13 +8,16 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
+from src.explain import matched_terms
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.ranking import rank_job_descriptions
-from src.utils import InputError, dump_ranked_jobs, process_job_dataframe, validate_and_clean_input
+from src.utils import InputError, dump_ranked_jobs, excerpt, process_job_dataframe, validate_and_clean_input
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
 
 Config.validate()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
@@ -123,6 +126,12 @@ def search_jobs():
         columns = ["display_title", "display_company", "date_posted", "combined_score", "tier", "apply_options"]
         top = ranked[columns].head(Config.RESULTS_WANTED).copy()
         top["tier"] = top["tier"].astype(str)
+        top["display_description"] = (
+            ranked["display_description"].head(Config.RESULTS_WANTED).apply(lambda t: excerpt(t, DESCRIPTION_CHARS))
+            if "display_description" in ranked.columns
+            else ""
+        )
+        top["matched_terms"] = matched_terms(form_input["cv_text"], ranked["description"].head(len(top)).tolist())
         if "sources" in ranked.columns:
             country = form_input["country"]
             top["attribution"] = (

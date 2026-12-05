@@ -80,7 +80,7 @@
                                                 <i class="bi bi-lightbulb"></i> Tips
                                             </button>
                                         </div>
-                                        <div style="display:none;">
+                                        <div class="d-none">
                                             <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                                         </div>
                                         <div class="form-floating mb-3 position-relative">
@@ -144,12 +144,20 @@
                                             <label for="exclude_keywords">E.g., Junior, internship</label>
                                         </div>
 
+                                        <!-- Errors are shown here (announced by screen readers) -->
+                                        <div id="searchError" aria-live="assertive" aria-atomic="true"></div>
+
                                         <button type="submit" class="btn btn-primary w-100" id="searchButton">
                                             <span id="searchButtonText">Search Jobs</span>
-                                            <span id="searchSpinner" class="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true" style="display: none;"></span>
+                                            <span id="searchSpinner" class="spinner-border spinner-border-sm ms-2" aria-hidden="true" hidden></span>
                                         </button>
                                     </form>
-                                    <div id="resultsSection" class="mt-4" style="display: none;">
+                                    <div id="resultsSection" hidden>
+                                        <div id="searchProgress" class="search-progress" hidden>
+                                            <div class="spinner-border search-progress-spinner" aria-hidden="true"></div>
+                                            <p id="searchStage" class="search-progress-stage" role="status" aria-live="polite"></p>
+                                            <p class="search-progress-hint">This usually takes 10 to 60 seconds.</p>
+                                        </div>
                                         <div id="jobResults" class="job-results-container"></div>
                                         <button id="newSearchButton" class="btn btn-secondary w-100 mt-3">Back to Search</button>
                                     </div>
