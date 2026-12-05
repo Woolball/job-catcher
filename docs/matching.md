@@ -115,7 +115,7 @@ Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../
 | "High match" judged good | 13% | 55% | 59% |
 | Ranking time (14 searches) | 78 s | 27 s | 23 s |
 
-The first version also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed.
+The first version was tuned with job rankings made by human experts. It also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed.
 
 The latest step added the job title bonus and lined up the similarity of ads in different languages. It improved 7 of the 14 test searches and hurt 1. About half of the test ads are in German or Swedish while the CVs are in English, which is why the language step matters.
 
