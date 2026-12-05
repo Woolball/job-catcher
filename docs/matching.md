@@ -110,18 +110,18 @@ Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../
 
 | | First version | Earlier December 2026 | Now |
 |---|---|---|---|
-| NDCG@10 | 0.51 | 0.57 | 0.61 |
+| NDCG@10 | 0.51 | 0.57 | 0.60 |
 | Good matches in top 10 | 50% | 61% | 66% |
-| "High match" judged good | 13% | 55% | 58% |
-| Ranking time (14 searches) | 78 s | 27 s | 25 s |
+| "High match" judged good | 13% | 55% | 59% |
+| Ranking time (14 searches) | 78 s | 27 s | 23 s |
 
 The first version also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed.
 
-The latest step added the job title bonus and lined up the similarity of ads in different languages. It improved 8 of the 14 test searches and hurt 2. About half of the test ads are in German or Swedish while the CVs are in English, which is why the language step matters.
+The latest step added the job title bonus and lined up the similarity of ads in different languages. It improved 7 of the 14 test searches and hurt 1. About half of the test ads are in German or Swedish while the CVs are in English, which is why the language step matters.
 
 Eleven other embedding models were also tested, including multilingual ones, plus "static" models that are much faster, and a second-pass "reranker" model. None ranked better than the current model, and nearly all are slower or need more memory. The full comparison is in [eval/README.md](../eval/README.md).
 
-Reading one chunk per model run (needed for the embedding cache, see above) gives NDCG@10 0.56, 61% and 54%. The whole difference is one persona with no good matches at all (engineering manager), whose order of weak matches changed; there the full-precision model gives the same result as now. Across batch sizes 1 to 8, NDCG@10 varies between 0.56 and 0.57 and "High match" judged good between 52% and 55%, so differences this small are noise.
+The model reads one chunk of text per run, which the embedding cache needs (see above): an ad's score must not depend on which other ads were in the same run. Reading 4 chunks per run instead scores NDCG@10 0.61, 66% and 58%: the same, within noise. Across batch sizes 1 to 8, differences this small move with the order of tied scores alone.
 
 ## Changing the ranking
 

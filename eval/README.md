@@ -26,14 +26,15 @@ Results, December 2026 (14 personas, 523 judged jobs):
 
 | | First version | Previous | Current |
 |---|---|---|---|
-| NDCG@10 | 0.51 | 0.57 | 0.61 |
+| NDCG@10 | 0.51 | 0.57 | 0.60 |
 | Good matches in top 10 | 50% | 61% | 66% |
-| "High match" judged good | 13% | 55% | 58% |
-| Ranking time (14 searches) | 78 s | 27 s | 25 s |
+| "High match" judged good | 13% | 55% | 59% |
+| Ranking time (14 searches) | 78 s | 27 s | 23 s |
 
 First version to "previous": the 4x smaller int8 version of the same model (equal quality, 2-3x faster); a score of
 search-word match plus half-weight CV/ad similarity (TF-IDF and "elite keyword" scores ranked barely better than
-chance and were dropped); tiers by rank within each search. "Current" adds the two score changes below.
+chance and were dropped); tiers by rank within each search. "Current" adds the two score changes below and reads one
+text chunk per model run (batch size 1), which the embedding cache needs.
 
 ## Model and score comparison, December 2026
 
@@ -50,9 +51,9 @@ score lower overall. Two cheap score changes:
 |---|---|---|---|---|---|
 | Previous | 0.571 | 0.606 | 0.554 | | |
 | + title bonus | 0.596 | 0.621 | 0.575 | +0.024 [-0.033, +0.077] | 7 / 2 |
-| + both, current (batch size 4) | 0.611 | 0.656 | 0.575 | +0.040 [-0.012, +0.091] | 8 / 2 |
+| + both (batch size 4) | 0.611 | 0.656 | 0.575 | +0.040 [-0.012, +0.091] | 8 / 2 |
 | Previous, batch size 1 | 0.558 | 0.606 | 0.536 | -0.013 [-0.051, +0.012] | 3 / 3 |
-| Current, batch size 1 | 0.604 | 0.663 | 0.593 | +0.032 [-0.034, +0.093] (+0.045 vs previous at batch 1) | 8 / 4 |
+| **Current: both, batch size 1** | 0.604 | 0.663 | 0.593 | +0.032 [-0.034, +0.093] (+0.045 vs previous at batch 1) | 8 / 4 |
 
 CIs resample personas (10,000 draws). Minimum language group size, NDCG@10 at batch size 4 / 1: 1-2: 0.618 /
 0.604; 3-4: 0.611 / 0.604; 5-8: 0.606 / 0.603; 10+: 0.601 / 0.610. The steps come from two searches with 2 and 4
