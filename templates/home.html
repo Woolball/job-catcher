@@ -5,9 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Job Catcher - Smarter Job Search</title>
         <!-- Bootstrap CSS -->
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
         <!-- Bootstrap Icons CSS -->
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
         <!-- Custom CSS -->
         <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
         <!-- Favicon -->
@@ -18,7 +18,7 @@
         <meta name="apple-mobile-web-app-title" content="Job Catcher" />
         <link rel="manifest" href="/static/favicon/site.webmanifest" />
     </head>
-    <body>
+    <body data-country-hint="{{ country_hint }}">
 
         <header class="navbar navbar-expand-lg navbar-light bg-transparent fixed-top">
             <div class="container">
@@ -83,11 +83,11 @@
                                             </button>
                                         </div>
                                         <div style="display:none;">
-                                            <input type="text" name="jamesbond" value="">
+                                            <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                                         </div>
                                         <div class="form-floating mb-3 position-relative">
-                                            <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="Job Title(s)" required>
-                                            <label for="search_terms">E.g., Product Manager, Event Planner</label>
+                                            <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="Job Title(s)" maxlength="500" required>
+                                            <label for="search_terms">Up to 5 titles, e.g., Product Manager, Event Planner</label>
                                         </div>
                                         <div class="row g-2 mb-3">
                                             <!-- Country Selector with Search -->
@@ -127,7 +127,7 @@
                                         </div>
 
                                         <h5 class="mb-2">Your CV helps me match</h5>
-                                        <p class="text-muted small mb-3">It's optional. I never store or track your data</p>
+                                        <p class="text-muted small mb-3">It's optional. Your CV is read in memory and never stored.</p>
 
                                         <div class="form-floating mb-3">
                                             <input type="file" class="form-control" id="cv_file" name="cv_file" accept=".pdf,.docx,.rtf,.txt">
@@ -136,13 +136,13 @@
 
                                         <h5 class="mb-2">Preferred keywords</h5>
                                         <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms">
+                                            <input type="text" class="form-control" id="preferred_keywords" name="preferred_keywords" placeholder="Skill-Matching Terms" maxlength="500">
                                             <label for="preferred_keywords">E.g., social research, senior manager</label>
                                         </div>
 
                                         <h5 class="mb-2">Exclude keywords</h5>
                                         <div class="form-floating mb-3">
-                                            <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Skill-Matching Terms">
+                                            <input type="text" class="form-control" id="exclude_keywords" name="exclude_keywords" placeholder="Skill-Matching Terms" maxlength="500">
                                             <label for="exclude_keywords">E.g., Junior, internship</label>
                                         </div>
 
@@ -253,7 +253,7 @@
 
                     <div class="bio-container">
                         <div class="bio-content">
-                            <img src="static/avatar.png" alt="Avatar" class="avatar-img">
+                            <img src="{{ url_for('static', filename='avatar.png') }}" alt="Avatar" class="avatar-img">
                             <div class="bio-text">
                                 <p class="lead">
                                     My name is <a href="https://www.linkedin.com/in/ammarhalabi/">Ammar Halabi</a>. I'm a human-centered researcher, designer and strategist.
@@ -349,8 +349,14 @@
                                 </h2>
                                 <div id="collapsePrivacyTerms" class="accordion-collapse collapse" aria-labelledby="headingPrivacyTerms" data-bs-parent="#faqAccordion">
                                     <div class="accordion-body">
-                                        <p>Your privacy is a priority. We don’t collect or store any personal data, and we don’t track your activity.</p>
-                                        <p>Job Catcher is an aggregator service, helping you find the best job matches based on your input. While we curate and provides relevant job listings, we cannot guarantee the quality or validity of every ad, as some may be expired or low quality.</p>
+                                        <p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
+                                        <ul>
+                                            <li>Your CV is read in memory to score the results and discarded immediately. It is never saved.</li>
+                                            <li>Your search terms and location are sent to <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> to retrieve job ads from Google Jobs. Results may be cached for a few hours so repeated searches are faster.</li>
+                                            <li>Our server logs keep only technical information (e.g., number of search terms, country, errors) for a short time to keep the service running.</li>
+                                            <li>Job board icons are loaded from DuckDuckGo's icon service.</li>
+                                        </ul>
+                                        <p>Job Catcher is an aggregator service, helping you find the best job matches based on your input. While we curate and provide relevant job listings, we cannot guarantee the quality or validity of every ad, as some may be expired or low quality.</p>
                                         <p>We appreciate your understanding, and we're committed to optimizing relevance and quality in most cases. This compromise allows providing a free, private, and independent service.</p>
                                     </div>
                                 </div>
@@ -366,9 +372,7 @@
         </div>
 
         <!-- Bootstrap JS and Popper.js -->
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-        <!-- jQuery CDN -->
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
         <!-- Custom JavaScript -->
         <script src="{{ url_for('static', filename='js/crs.min.js') }}"></script>
         <script src="{{ url_for('static', filename='js/main.js') }}"></script>

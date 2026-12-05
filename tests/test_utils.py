@@ -1,0 +1,143 @@
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
+
+import pandas as pd
+import pytest
+from werkzeug.datastructures import FileStorage, MultiDict
+
+from src.utils import (
+    InputError,
+    detect_file_type,
+    extract_cv_text,
+    parse_relative_date,
+    preprocess_text,
+    process_job_dataframe,
+    split_terms,
+    validate_and_clean_input,
+)
+
+
+def upload(data, filename):
+    return FileStorage(stream=BytesIO(data), filename=filename)
+
+
+def form(**overrides):
+    values = {"search_terms": "Data Analyst", "country": "Switzerland,CH", "region": "", "posted_since": "week"}
+    values.update(overrides)
+    return MultiDict(values)
+
+
+def test_preprocess_text_keeps_letters_of_any_script():
+    assert preprocess_text("Hello World!! This is a test. 1_23") == "hello world this is a test 1 23"
+    assert preprocess_text("Développeur·euse — Zürich") == "développeur euse zürich"
+    assert preprocess_text(None) == ""
+
+
+def test_split_terms_dedupes_and_drops_empty():
+    assert split_terms("Software Developer, ;  python engineer;Software developer,,") == [
+        "software developer",
+        "python engineer",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [(b"%PDF-1.7 ...", "pdf"), (b"PK\x03\x04...", "docx"), (b"{\\rtf1 hello}", "rtf"), (b"plain text", "txt"),
+     (b"\xff\xd8\xff\xe0 jpeg", None)],
+)  # fmt: skip
+def test_detect_file_type_uses_content_not_name(data, expected):
+    assert detect_file_type(data) == expected
+
+
+def test_extract_cv_text_from_pdf_docx_rtf_txt(pdf_bytes, docx_bytes):
+    assert extract_cv_text(upload(pdf_bytes, "cv.pdf")) == "skilled python developer 123"
+    assert "senior data analyst" in extract_cv_text(upload(docx_bytes, "cv.docx"))
+    assert extract_cv_text(upload(b"{\\rtf1\\ansi Product manager}", "cv.rtf")) == "product manager"
+    assert extract_cv_text(upload("Ingénieure logiciel".encode(), "cv.txt")) == "ingénieure logiciel"
+
+
+def test_extract_cv_text_rejects_bad_files():
+    with pytest.raises(InputError):
+        extract_cv_text(upload(b"\xff\xd8\xff\xe0", "photo.jpg"))  # wrong extension
+    with pytest.raises(InputError):
+        extract_cv_text(upload(b"\xff\xd8\xff\xe0\x00\x10JFIF", "cv.pdf"))  # disguised image
+    with pytest.raises(InputError):
+        extract_cv_text(upload(b"PK\x03\x04 not really a docx", "cv.docx"))  # corrupt file
+    with pytest.raises(InputError):
+        extract_cv_text(upload(b"   ", "cv.txt"))  # empty
+
+
+def test_validate_and_clean_input_happy_path(pdf_bytes):
+    result = validate_and_clean_input(
+        form(search_terms="Software Developer, Python Engineer", preferred_keywords="Machine-Learning"),
+        {"cv_file": upload(pdf_bytes, "cv.pdf")},
+    )
+    assert result["search_terms"] == ["software developer", "python engineer"]
+    assert result["country"] == {"name": "Switzerland", "code": "ch"}
+    assert result["interval"] == "week"
+    assert result["cv_text"] == "skilled python developer 123"
+    assert "machine learning" in result["preferred_keywords"]
+    assert result["preferred_keywords"].count("machine learning") == 2  # user keywords weigh double
+
+
+def test_validate_without_cv_uses_keywords_as_profile():
+    result = validate_and_clean_input(form(), {})
+    assert set(result["cv_text"].split()) == {"data", "analyst"}
+
+
+@pytest.mark.parametrize(
+    "bad_form",
+    [
+        form(search_terms=""),
+        form(search_terms="!@#$%"),
+        form(search_terms="a, b, c, d, e, f"),  # too many paid searches
+        form(country=""),
+        form(country="Switzerland"),  # missing code used to crash with a 500
+        form(country="Switzerland,<script>"),
+        form(preferred_keywords="x" * 600),
+    ],
+)
+def test_validate_rejects_invalid_forms(bad_form):
+    with pytest.raises(InputError):
+        validate_and_clean_input(bad_form, {})
+
+
+def test_validate_normalises_unknown_interval():
+    assert validate_and_clean_input(form(posted_since="forever"), {})["interval"] == "month"
+
+
+def test_parse_relative_date():
+    now = datetime(2026, 1, 15, tzinfo=UTC)
+    assert parse_relative_date("3 days ago", now) == now - timedelta(days=3)
+    assert parse_relative_date("1 week ago", now) == now - timedelta(weeks=1)
+    assert parse_relative_date("12 hours ago", now) == now - timedelta(hours=12)
+    assert parse_relative_date("30+ days ago", now) == now - timedelta(days=30)
+    assert parse_relative_date("yesterday", now) == now - timedelta(days=1)
+    assert parse_relative_date("Just posted", now) == now
+    assert parse_relative_date(None, now) == now
+
+
+def test_process_job_dataframe_merges_duplicates_and_drops_blocked_boards():
+    jobs = pd.DataFrame(
+        {
+            "title": ["Data Analyst", "Data Analyst", "Chef", "Gardener"],
+            "company": ["Acme AG", "Acme AG", "Bistro", "Greens"],
+            "description": ["SQL dashboards", "SQL dashboards", "Cooking", "Plants"],
+            "date_posted": [None, "", None, None],
+            "apply_options": [
+                [{"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/1?trk=x"}],
+                [
+                    {"publisher": "Indeed", "apply_link": "https://ch.indeed.com/viewjob?jk=1&from=x"},
+                    {"publisher": "Bad", "apply_link": "javascript:alert(1)"},
+                    {"publisher": "Broken", "apply_link": None},
+                ],
+                [{"publisher": "Jooble", "apply_link": "https://jooble.org/job/2"}],
+                [{"publisher": "Greens", "apply_link": "https://greens.example/careers/3"}],
+            ],
+        }
+    )
+    out = process_job_dataframe(jobs)
+    assert list(out["display_title"]) == ["Data Analyst", "Gardener"]  # duplicate merged, Jooble-only job dropped
+    links = {o["apply_link"] for o in out.iloc[0]["apply_options"]}
+    assert links == {"https://linkedin.com/jobs/1", "https://ch.indeed.com/viewjob?jk=1"}
+    assert out.iloc[0]["description"].startswith("data analyst")

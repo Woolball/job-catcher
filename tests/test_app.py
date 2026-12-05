@@ -1,0 +1,105 @@
+from io import BytesIO
+
+import pandas as pd
+import pytest
+
+import app as app_module
+from src import cache
+from src.fetchers import QuotaExceeded
+
+MALICIOUS = '<img src=x onerror="alert(1)">'
+
+
+def fake_jobs():
+    return pd.DataFrame(
+        {
+            "title": ["Data Analyst", MALICIOUS],
+            "company": ["Acme", "Evil Corp"],
+            "description": ["sql dashboards python reporting", "nothing relevant here"],
+            "date_posted": [None, None],
+            "apply_options": [
+                [{"publisher": "Acme", "apply_link": "https://acme.example/jobs/1"}],
+                [{"publisher": "Evil", "apply_link": "https://evil.example/jobs/2"}],
+            ],
+        }
+    )
+
+
+@pytest.fixture
+def client(monkeypatch):
+    async def fetch(search_terms, country, location, interval):
+        return fake_jobs()
+
+    monkeypatch.setattr(app_module, "fetch_jobs", fetch)
+    app_module.app.config["TESTING"] = True
+    app_module.limiter.reset()
+    with app_module.app.test_client() as client:
+        yield client
+
+
+FORM = {"search_terms": "Data Analyst", "country": "Switzerland,CH", "posted_since": "week"}
+
+
+def test_home_page_has_security_headers(client):
+    response = client.get("/", headers={"CF-IPCountry": "CH"})
+    assert response.status_code == 200
+    assert b'data-country-hint="CH"' in response.data
+    csp = response.headers["Content-Security-Policy"]
+    assert "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "Strict-Transport-Security" in response.headers
+
+
+def test_country_hint_is_sanitised(client):
+    assert b'data-country-hint=""' in client.get("/", headers={"CF-IPCountry": '"><script>'}).data
+
+
+def test_search_returns_ranked_jobs(client):
+    response = client.post("/search-jobs", data=FORM)
+    assert response.status_code == 200
+    jobs = response.get_json()["jobs"]
+    assert jobs[0]["display_title"] == "Data Analyst"
+    assert {"display_title", "display_company", "date_posted", "tier", "apply_options"} <= set(jobs[0])
+
+
+def test_search_with_cv_upload(client):
+    data = {**FORM, "cv_file": (BytesIO(b"Data analyst skilled in SQL"), "cv.txt")}
+    assert client.post("/search-jobs", data=data, content_type="multipart/form-data").status_code == 200
+
+
+def test_invalid_file_is_rejected(client):
+    data = {**FORM, "cv_file": (BytesIO(b"\xff\xd8\xff\xe0"), "photo.jpg")}
+    response = client.post("/search-jobs", data=data, content_type="multipart/form-data")
+    assert response.status_code == 400
+    assert "Unsupported" in response.get_json()["error"]
+
+
+def test_bad_form_returns_400_not_500(client):
+    assert client.post("/search-jobs", data={**FORM, "country": "Nowhere"}).status_code == 400
+
+
+def test_honeypot_blocks_bots(client):
+    assert client.post("/search-jobs", data={**FORM, "jamesbond": "007"}).status_code == 400
+
+
+def test_quota_exceeded_returns_503(client, monkeypatch):
+    async def fetch(*args):
+        raise QuotaExceeded()
+
+    monkeypatch.setattr(app_module, "fetch_jobs", fetch)
+    assert client.post("/search-jobs", data=FORM).status_code == 503
+
+
+def test_rate_limit(client, monkeypatch):
+    statuses = [client.post("/search-jobs", data=FORM).status_code for _ in range(11)]
+    assert statuses[-1] == 429
+
+
+def test_healthz(client):
+    assert client.get("/healthz").get_json() == {"status": "healthy"}
+
+
+def test_cache_roundtrip():
+    cache.set_json("test:key", [{"a": 1}], ttl=60)
+    assert cache.get_json("test:key") == [{"a": 1}]
+    assert cache.get_json("test:missing") is None

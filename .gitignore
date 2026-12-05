@@ -22,3 +22,10 @@ uploads/
 
 # Data directory
 data/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Local notes
+AUDIT.md
