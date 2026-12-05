@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Lower memory use, so the site fits Render's 512 MB plan: the AI model reads 4 text pieces at a time instead of 8 (peak memory per search 411 → 265 MB on the test set, same scores and speed), and scikit-learn is loaded only for searches with more than 150 jobs (65 MB less at idle).
+- Memory freed after each search is handed back to the system, so the server's memory no longer ratchets up with every search.
 
 ## [1.0.0] - 2026-12-05
 

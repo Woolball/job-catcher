@@ -1,4 +1,7 @@
 import asyncio
+import ctypes
+import ctypes.util
+import gc
 import logging
 import os
 from xml.sax.saxutils import escape
@@ -154,6 +157,19 @@ def search_jobs():
     except Exception:
         logger.exception("Search failed")
         return json_error("An unexpected error occurred while fetching jobs 🫤. Please try again later.", 500)
+
+
+# glibc (Linux) keeps memory freed after a search instead of returning it to the system, so each search would
+# leave the server's memory higher. Handing it back keeps the baseline low on a 512 MB server.
+_libc = ctypes.CDLL(ctypes.util.find_library("c")) if os.name == "posix" else None
+_malloc_trim = getattr(_libc, "malloc_trim", None)
+
+
+@app.teardown_request
+def release_search_memory(exc):
+    if request.endpoint == "search_jobs" and _malloc_trim:
+        gc.collect()
+        _malloc_trim(0)
 
 
 @app.errorhandler(RequestEntityTooLarge)
