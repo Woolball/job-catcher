@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Easier for search engines and AI assistants to understand and cite:
+  - Structured data (schema.org) on the home page: what the app is and does, that it is free, its author, its source code and the FAQ, built from the same text as the page ([src/seo.py](src/seo.py), [src/faq.py](src/faq.py)).
+  - [`/llms.txt`](static/llms.txt), a plain-text summary of the site for AI assistants and agents.
+  - A 1200x630 sharing image, so links shared on LinkedIn, Slack and elsewhere show a large preview instead of the small logo ([scripts/social_card.py](scripts/social_card.py) redraws it).
+- The FAQ is now a section of the page instead of a pop-up, so search engines weigh it fully; "Tips" in the form opens it at the search tips.
+
 ### Fixed
 
 - Google Jobs results in Switzerland (and other countries whose name Google doesn't take as a place): when the country's name finds nothing, Google is asked again for the country's largest city (Zurich), which finds jobs around it.
@@ -25,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Jobs are grouped under High match, Mid match, Tiny maybe and Low match headings with counts.
   - At most three apply links show at first, with "+N more" for the rest.
   - The form counts job titles ("2 of 5"), and the keyword fields fold under "Refine with keywords (optional)"; that line goes away once they are opened.
+- The page title, description and hero name what people search for ("free job search across sites, ranked by your CV"; Google Jobs, Adzuna; any language).
 - One consistent look, from a single set of design values at the top of the stylesheet (colours, type sizes, corners, shadows, timing):
   - Purple throughout: buttons, links, icons, focus rings and the FAQ were partly Bootstrap's default blue.
   - 24 colours instead of 46, 5 type sizes instead of 22, 3 corner sizes instead of 12, 2 shadows instead of 10.

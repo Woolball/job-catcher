@@ -1,9 +1,13 @@
+import json
+import re
+from html import escape
 from io import BytesIO
 
 import pytest
 
 import app as app_module
 from src import cache
+from src.faq import FAQ
 from src.fetchers import QuotaExceeded
 
 MALICIOUS = '<img src=x onerror="alert(1)">'
@@ -97,6 +101,26 @@ def test_home_page_has_seo_tags(client):
     assert b'<link rel="canonical" href="https://job-catcher.onrender.com/">' in html
     assert b'<meta name="description"' in html
     assert b'property="og:title"' in html and b'name="twitter:card"' in html
+    assert b'content="https://job-catcher.onrender.com/static/social-card.png"' in html
+    assert client.get("/static/social-card.png").status_code == 200
+
+
+def test_structured_data_describes_the_app_and_repeats_the_visible_faq(client):
+    html = client.get("/").get_data(as_text=True)
+    block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
+    graph = {node["@type"]: node for node in json.loads(block)["@graph"]}
+    assert {"WebSite", "WebApplication", "SoftwareSourceCode", "Person", "FAQPage"} <= set(graph)
+    assert graph["WebApplication"]["offers"]["price"] == "0"
+    questions = [q["name"] for q in graph["FAQPage"]["mainEntity"]]
+    assert questions == [item["question"] for item in FAQ]
+    assert all(escape(question) in html for question in questions)  # each one is also on the page
+
+
+def test_llms_txt_summarises_the_site(client):
+    response = client.get("/llms.txt")
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    assert response.get_data(as_text=True).startswith("# Job Catcher")
 
 
 def test_invalid_file_is_rejected(client):

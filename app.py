@@ -16,12 +16,14 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 from src.errors import InputError
 from src.explain import matched_terms
+from src.faq import FAQ
 from src.fetchers import QuotaExceeded
 from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
 from src.forms import validate_and_clean_input
 from src.jobs import dump_ranked_jobs, process_jobs
 from src.monitoring import init_error_reports
 from src.ranking import cpu_summary, get_embedder, rank_job_descriptions
+from src.seo import DESCRIPTION, structured_data
 from src.text import excerpt
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s")
@@ -30,6 +32,7 @@ logger = logging.getLogger(__name__)
 # Public address of the site, used in the canonical link, social-sharing tags and the sitemap
 SITE_URL = os.environ.get("SITE_URL", "https://job-catcher.onrender.com").rstrip("/")
 DESCRIPTION_CHARS = 1500  # how much of each ad is sent to the page
+STRUCTURED_DATA = structured_data(SITE_URL)  # the same on every visit: built once
 
 # Memory allocator settings (glibc, i.e. Linux), applied before the model loads
 _libc = ctypes.CDLL(ctypes.util.find_library("c")) if os.name == "posix" else None
@@ -99,7 +102,14 @@ def index():
     country_hint = request.headers.get("CF-IPCountry", "").upper()
     if not (len(country_hint) == 2 and country_hint.isalpha()) or country_hint in ("XX", "T1"):
         country_hint = ""
-    return render_template("home.html", country_hint=country_hint, site_url=SITE_URL)
+    return render_template(
+        "home.html",
+        country_hint=country_hint,
+        site_url=SITE_URL,
+        description=DESCRIPTION,
+        faq=FAQ,
+        structured_data=STRUCTURED_DATA,
+    )
 
 
 def json_error(message, status):
@@ -214,6 +224,12 @@ def health_check():
 @app.route("/robots.txt")
 def robots_txt():
     return send_from_directory(app.static_folder, "robots.txt")
+
+
+@app.route("/llms.txt")
+def llms_txt():
+    """A plain-text summary of the site for AI assistants and agents (https://llmstxt.org)."""
+    return send_from_directory(app.static_folder, "llms.txt", mimetype="text/plain")
 
 
 @app.route("/sitemap.xml")

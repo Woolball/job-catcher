@@ -3,21 +3,27 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Job Catcher - Smarter Job Search</title>
-        <meta name="description" content="Free, private job search: enter several job titles and a country, and Job Catcher searches several job sources at once, merges duplicate ads and ranks the jobs against your CV.">
+        <title>Job Catcher: free job search across sites, ranked by your CV</title>
+        <meta name="description" content="{{ description }}">
         <link rel="canonical" href="{{ site_url }}/">
+        <meta name="theme-color" content="#6610f2">
         <!-- Social sharing previews -->
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="Job Catcher">
-        <meta property="og:title" content="Job Catcher - Smarter Job Search">
-        <meta property="og:description" content="Search several job sources at once and see the jobs that best match your CV first. Free, private and open source.">
+        <meta property="og:locale" content="en_GB">
+        <meta property="og:title" content="Job Catcher: free job search across sites, ranked by your CV">
+        <meta property="og:description" content="{{ description }}">
         <meta property="og:url" content="{{ site_url }}/">
-        <meta property="og:image" content="{{ site_url }}/static/favicon/web-app-manifest-512x512.png">
-        <meta property="og:image:alt" content="Job Catcher logo">
-        <meta name="twitter:card" content="summary">
-        <meta name="twitter:title" content="Job Catcher - Smarter Job Search">
-        <meta name="twitter:description" content="Search several job sources at once and see the jobs that best match your CV first. Free, private and open source.">
-        <meta name="twitter:image" content="{{ site_url }}/static/favicon/web-app-manifest-512x512.png">
+        <meta property="og:image" content="{{ site_url }}/static/social-card.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Job Catcher: one search across job sites, every result ranked against your CV">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Job Catcher: free job search across sites, ranked by your CV">
+        <meta name="twitter:description" content="{{ description }}">
+        <meta name="twitter:image" content="{{ site_url }}/static/social-card.png">
+        <!-- What the site is, for search engines and AI assistants (built in src/seo.py, with the FAQ below) -->
+        <script type="application/ld+json">{{ structured_data|safe }}</script>
         <!-- Bootstrap CSS -->
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
         <!-- Bootstrap Icons CSS -->
@@ -55,7 +61,7 @@
                             <a class="nav-link" href="#support-us">Support us</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#faqModal">FAQ</a>
+                            <a class="nav-link" href="#faq">FAQ</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="#about">About</a>
@@ -75,9 +81,9 @@
                             </h1>
 
                             <ul class="lead hero-points mb-4 list-unstyled">
-                                <li>One search across major job sources</li>
+                                <li>One search across Google Jobs, Adzuna and more</li>
                                 <li>Every result ranked against your CV</li>
-                                <li>Coverage in about 100 countries</li>
+                                <li>About 100 countries, any language</li>
                             </ul>
                             <div class="banner-tag">
                                 free, private, open source
@@ -90,9 +96,9 @@
                                     <form id="jobSearchForm">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
                                             <h2 class="form-heading mb-0">Search several job titles at once</h2>
-                                            <button type="button" class="btn btn-link text-decoration-none p-0 tips-link" data-bs-toggle="modal" data-bs-target="#faqModal">
-                                                <i class="bi bi-lightbulb"></i> Tips
-                                            </button>
+                                            <a href="#faq" id="tipsLink" class="tips-link text-decoration-none">
+                                                <i class="bi bi-lightbulb" aria-hidden="true"></i> Tips
+                                            </a>
                                         </div>
                                         <div class="d-none">
                                             <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -259,7 +265,31 @@
                 </div>
             </section>
 
-            <section id="support-us" class="section-padding">
+            <section id="faq" class="section-padding">
+                <div class="container">
+                    <h2 class="text-center mb-4">Frequently asked questions</h2>
+                    <div class="row justify-content-center">
+                        <div class="col-md-8">
+                            <div class="accordion" id="faqAccordion">
+                                {% for item in faq %}
+                                <div class="accordion-item">
+                                    <h3 class="accordion-header" id="heading-{{ item.id }}">
+                                        <button class="accordion-button{% if not loop.first %} collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ item.id }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="collapse-{{ item.id }}">
+                                            <i class="bi {{ item.icon }}" aria-hidden="true"></i>{{ item.question }}
+                                        </button>
+                                    </h3>
+                                    <div id="collapse-{{ item.id }}" class="accordion-collapse collapse{% if loop.first %} show{% endif %}" aria-labelledby="heading-{{ item.id }}" data-bs-parent="#faqAccordion">
+                                        <div class="accordion-body">{{ item.answer|safe }}</div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="support-us" class="section-padding bg-light">
                 <div class="container">
                     <h2 class="text-center mb-4">Support the Project</h2>
                     <div class="row justify-content-center">
@@ -303,7 +333,7 @@
             </section>
 
 
-            <section id="about" class="section-padding bg-light">
+            <section id="about" class="section-padding">
                 <div class="container">
                     <h2 class="text-center mb-4">Hi there!</h2>
 
@@ -337,103 +367,6 @@
         </footer>
 
 
-        <!-- FAQ Modal -->
-        <div class="modal fade" id="faqModal" tabindex="-1" aria-labelledby="faqModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header border-0 align-items-start">
-                        <h2 class="modal-title h5" id="faqModalLabel">Frequently Asked Questions</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="accordion" id="faqAccordion">
-                             <!-- Search Tips -->
-                            <div class="accordion-item">
-                                <h3 class="accordion-header" id="headingSearchTips">
-                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSearchTips" aria-expanded="true" aria-controls="collapseSearchTips">
-                                        <i class="bi bi-search" aria-hidden="true"></i>How to get the best results?
-                                    </button>
-                                </h3>
-                                <div id="collapseSearchTips" class="accordion-collapse collapse show" aria-labelledby="headingSearchTips" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        <ul>
-                                            <li>Cast a wide net: list several titles, including variants and seniority levels <em>(e.g. Project Manager, Senior Project Manager, Program Manager)</em>. Weaker matches are ranked lower, so breadth costs you nothing.</li>
-                                            <li>Outside English-speaking markets, include titles in the local language <em>(e.g. Pflegefachkraft in Germany)</em>: many listings are published only in that language.</li>
-                                            <li>Upload your CV: it gives the ranking far more to work with than job titles alone.</li>
-                                            <li>Add preferred keywords that define your profile <em>(e.g. agile delivery, risk management, team leadership)</em>.</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Sources -->
-                            <div class="accordion-item">
-                                <h3 class="accordion-header" id="headingSources">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSources" aria-expanded="false" aria-controls="collapseSources">
-                                        <i class="bi bi-globe" aria-hidden="true"></i>Where do the results come from?
-                                    </button>
-                                </h3>
-                                <div id="collapseSources" class="accordion-collapse collapse" aria-labelledby="headingSources" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        <p>Job Catcher searches the sources that cover your country, all at once:</p>
-                                        <ul>
-                                            <li><strong>Google Jobs</strong>, which gathers ads from job boards such as LinkedIn, Indeed and Glassdoor and from company career pages, in about 100 countries. Google searches are subject to a daily quota; once it is reached, results come from the other sources.</li>
-                                            <li><strong>Adzuna</strong>, in 19 countries including the UK, the US, Australia and much of Europe.</li>
-                                            <li>The public job services of <strong>Sweden</strong> and <strong>Germany</strong>.</li>
-                                            <li><strong>Jobicy</strong> for remote jobs.</li>
-                                        </ul>
-                                        <p>The same job listed on several sites is shown once, with a link to each site.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Multilingual Support -->
-                            <div class="accordion-item">
-                                <h3 class="accordion-header" id="headingMultilingual">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMultilingual" aria-expanded="false" aria-controls="collapseMultilingual">
-                                        <i class="bi bi-translate" aria-hidden="true"></i>Is Job Catcher multilingual?
-                                    </button>
-                                </h3>
-                                <div id="collapseMultilingual" class="accordion-collapse collapse" aria-labelledby="headingMultilingual" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        <p>Yes. You can search and upload your CV in any language.</p>
-                                        <p>The language model is strongest in English, so scores are calibrated per language to keep listings in other languages from being penalised for their language alone. Keyword matching works identically in every language.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Privacy & Terms -->
-                            <div class="accordion-item">
-                                <h3 class="accordion-header" id="headingPrivacyTerms">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrivacyTerms" aria-expanded="false" aria-controls="collapsePrivacyTerms">
-                                        <i class="bi bi-shield-lock" aria-hidden="true"></i>Privacy & terms of service
-                                    </button>
-                                </h3>
-                                <div id="collapsePrivacyTerms" class="accordion-collapse collapse" aria-labelledby="headingPrivacyTerms" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        <p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
-                                        <ul>
-                                            <li>Your CV is processed in memory to rank the results and discarded immediately. It is never stored.</li>
-                                            <li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
-                                            <li>Your IP address is used only to limit how many searches one visitor can run (10 a minute, 60 a day), and is kept no longer than a day.</li>
-                                            <li>Server logs keep only technical information (e.g. number of job titles, country, errors) for a short time. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so it can be fixed.</li>
-                                            <li>The site is hosted by <a href="https://render.com/" target="_blank" rel="noopener noreferrer">Render</a> in Frankfurt. Page styles are loaded from jsDelivr, and job board icons from DuckDuckGo.</li>
-                                        </ul>
-                                        <p>Job Catcher aggregates and ranks listings published elsewhere and cannot verify each one; some may be outdated or of low quality. Please confirm the details on the employer's or job board's site before applying.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bootstrap JS and Popper.js -->
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
         <!-- Custom JavaScript -->
         <script src="{{ url_for('static', filename='js/crs.min.js') }}"></script>

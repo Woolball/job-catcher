@@ -675,24 +675,7 @@ footer p {
     color: var(--jc-faint);
 }
 
-/* FAQ dialog */
-.modal-content {
-    padding: 1rem;
-    border: none;
-    border-radius: var(--jc-radius-md);
-    box-shadow: var(--jc-shadow-md);
-}
-.modal-title {
-    font-weight: 600;
-    color: var(--jc-purple);
-}
-.modal.fade .modal-dialog {
-    transform: scale(0.9);
-    transition: transform var(--jc-fast);
-}
-.modal.show .modal-dialog {
-    transform: scale(1);
-}
+/* FAQ */
 .accordion {
     --bs-accordion-border-width: 0;
     --bs-accordion-inner-border-radius: var(--jc-radius-sm);

@@ -469,6 +469,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // "Tips" in the form goes to the FAQ with the search tips open
+    document.getElementById('tipsLink').addEventListener('click', () => {
+        bootstrap.Collapse.getOrCreateInstance(document.getElementById('collapse-search-tips'), { toggle: false }).show();
+    });
+
     const updateNavbar = () => navbar.classList.toggle('scrolled', window.scrollY > 50);
     window.addEventListener('scroll', updateNavbar);
     updateNavbar();

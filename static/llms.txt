@@ -1,0 +1,38 @@
+# Job Catcher
+
+> Job Catcher (https://job-catcher.onrender.com/) is a free, private and open-source job search website. You enter up to five job titles and a country, and optionally upload a CV. It searches several job sources at once, shows a job listed on several sites once, and ranks every result against the CV. No sign-up, no cookies, no trackers.
+
+## What it does
+
+- Searches Google Jobs (via SerpApi, about 100 countries), Adzuna (19 countries), the public job services of Sweden (Arbetsförmedlingen) and Germany (Bundesagentur für Arbeit), and Jobicy (remote jobs) in parallel.
+- Merges duplicate ads into one result with a link to each site.
+- Ranks results by two signals: how close the ad is to the CV in meaning (the all-MiniLM-L6-v2 language model, running on the server, with scores calibrated per language) and how many of the searched job titles and keywords the ad contains, with extra weight when the ad's title matches a searched title.
+- Tags each result High match, Mid match, Tiny maybe or Low match by its rank within the search, and shows the words it shares with the CV.
+- Filters: posting date (past day, 3 days, week, month), region, preferred keywords (boost) and excluded keywords (hide).
+- Works in any language: search terms and CVs can be in any language.
+
+## Using it
+
+- Searches run from the form on the home page in a web browser (JavaScript required). There is no public API.
+- Accepted CV files: PDF, DOCX, RTF or TXT, up to 2 MB.
+- Limits: 10 searches a minute and 60 a day per visitor. Google Jobs has a daily quota for the whole site; once it is used up, results come from the other sources.
+
+## Privacy
+
+- The CV is processed in memory to rank the results and never stored.
+- Search terms and location (never the CV) are sent to the job sources searched. Their results may be cached for up to 12 hours.
+- IP addresses are used only for the rate limits and kept no longer than a day. Error reports to Sentry never include the CV, search text or IP address.
+
+## How the ranking was built
+
+The weighting was first tuned against rankings by human experts, then refined on a test set of 14 real CVs and 523 rated job ads (NDCG@10 0.60; 66% of the top 10 results are good matches).
+
+## Links
+
+- [Home page and search](https://job-catcher.onrender.com/)
+- [FAQ](https://job-catcher.onrender.com/#faq)
+- [Source code (GNU AGPL v3)](https://github.com/Woolball/job-catcher)
+- [How the ranking works](https://github.com/Woolball/job-catcher/blob/master/docs/matching.md)
+- [Job sources](https://github.com/Woolball/job-catcher/blob/master/docs/sources.md)
+- [Changelog](https://github.com/Woolball/job-catcher/blob/master/CHANGELOG.md)
+- Author: Ammar Halabi ([LinkedIn](https://www.linkedin.com/in/ammarhalabi/))
