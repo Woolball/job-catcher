@@ -49,19 +49,6 @@ LARGEST_CITY = {
     "vn": "Ho Chi Minh City", "za": "Johannesburg", "zm": "Lusaka", "zw": "Harare",
 }  # fmt: skip
 
-# Main language of served countries where it isn't English, for the last retry (`hl`, Google's interface language).
-# Countries with several languages get the most spoken one.
-LANGUAGE = {
-    "ae": "ar", "ao": "pt", "ar": "es", "at": "de", "be": "fr", "bf": "fr", "bh": "ar", "bi": "fr", "bj": "fr",
-    "bo": "es", "br": "pt", "cd": "fr", "cf": "fr", "cg": "fr", "ch": "de", "ci": "fr", "cl": "es", "cm": "fr",
-    "co": "es", "cr": "es", "cu": "es", "cv": "pt", "de": "de", "dj": "fr", "dk": "da", "do": "es", "dz": "fr",
-    "ec": "es", "eg": "ar", "es": "es", "fr": "fr", "ga": "fr", "gr": "el", "gt": "es", "hn": "es", "ht": "fr",
-    "id": "id", "iq": "ar", "it": "it", "jo": "ar", "jp": "ja", "kw": "ar", "ly": "ar", "ma": "fr", "ml": "fr",
-    "mx": "es", "mz": "pt", "ni": "es", "nl": "nl", "om": "ar", "pa": "es", "pe": "es", "pr": "es", "ps": "ar",
-    "pt": "pt", "py": "es", "qa": "ar", "ru": "ru", "sa": "ar", "sn": "fr", "sr": "nl", "st": "pt", "sv": "es",
-    "td": "fr", "tg": "fr", "th": "th", "tn": "fr", "tw": "zh-tw", "uy": "es", "ve": "es", "vn": "vi",
-}  # fmt: skip
-
 
 def supports(country):
     return bool(Config.SERP_API_KEY) and country["code"].lower() in SUPPORTED_COUNTRIES
@@ -134,15 +121,14 @@ def _tries(term, country, region):
 
     Google finds nothing for some searches that plainly have jobs, and which ones looks arbitrary: a place name
     ("Switzerland", while "Zurich" works), a common title ("product manager" in Switzerland, while "product manager
-    jobs" works), or any title asked in English in a German-speaking country ("product owner" in Switzerland, Germany
-    and Austria; fine in the UK). So an empty answer is retried a few ways, from the most to the least specific.
+    jobs" works). So an empty answer is retried a few ways, from the most to the least specific.
+    Some searches find nothing whatever is tried ("product owner" in Switzerland, Germany and Austria, Dec 2026, even
+    asked in German); the other sources still cover them. The logs count both cases, to spot new patterns.
     """
     code = country["code"].lower()
     places = list(dict.fromkeys(p for p in (region, country["name"], LARGEST_CITY.get(code)) if p))
     tries = [("place" if i else "first", {"q": term, "location": place}) for i, place in enumerate(places)]
     tries.append(("with 'jobs'", {"q": f"{term} jobs", "location": places[0]}))
-    if code in LANGUAGE:
-        tries.append(("local language", {"q": term, "location": places[0], "hl": LANGUAGE[code]}))
     return tries
 
 

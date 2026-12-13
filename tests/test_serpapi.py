@@ -72,52 +72,33 @@ def test_empty_country_search_retries_with_its_largest_city(monkeypatch):
     assert len(jobs) == 3
 
 
-def test_no_results_anywhere_tries_each_place_then_rewords_then_the_local_language(monkeypatch, caplog):
+def test_no_results_anywhere_tries_each_place_then_rewords(monkeypatch, caplog):
     nothing = {"error": "Google hasn't returned any results for this query."}
     calls = fake_pages(monkeypatch, [nothing] * 5)
     with caplog.at_level("INFO"):
         assert asyncio.run(serpapi.search(None, "x", COUNTRY, "Tinytown")) == []
-    assert [(c["q"], c["location"], c.get("hl")) for c in calls] == [
-        ("x", "Tinytown", None),
-        ("x", "Switzerland", None),
-        ("x", "Zurich", None),
-        ("x jobs", "Tinytown", None),
-        ("x", "Tinytown", "de"),
+    assert [(c["q"], c["location"]) for c in calls] == [
+        ("x", "Tinytown"),
+        ("x", "Switzerland"),
+        ("x", "Zurich"),
+        ("x jobs", "Tinytown"),
     ]
-    assert "nothing after 5 tries" in caplog.text
+    assert "nothing after 4 tries" in caplog.text
 
 
-def test_a_title_found_only_in_the_local_language(monkeypatch, caplog):
-    nothing = {"error": "Google hasn't returned any results for this query."}
-    calls = fake_pages(monkeypatch, [nothing, nothing, nothing, page(1, size=2)])
-    with caplog.at_level("INFO"):
-        jobs = asyncio.run(serpapi.search(None, "product owner", COUNTRY, ""))
-    assert calls[-1]["hl"] == "de" and calls[-1]["q"] == "product owner" and len(jobs) == 2
-    assert "found jobs on try 4 of 4 (local language)" in caplog.text
-    assert "product owner" not in caplog.text  # search text never reaches the logs
-
-
-def test_english_speaking_countries_skip_the_language_try(monkeypatch):
-    nothing = {"error": "Google hasn't returned any results for this query."}
-    calls = fake_pages(monkeypatch, [nothing] * 5)
-    asyncio.run(serpapi.search(None, "x", {"name": "United Kingdom", "code": "gb"}, ""))
-    assert [c.get("hl") for c in calls] == [None, None, None]
-
-
-def test_every_language_country_is_served():
-    assert set(serpapi.LANGUAGE) <= serpapi.SUPPORTED_COUNTRIES
-
-
-def test_a_title_google_finds_nothing_for_is_retried_with_the_word_jobs(monkeypatch):
+def test_a_title_google_finds_nothing_for_is_retried_with_the_word_jobs(monkeypatch, caplog):
     nothing = {"error": "Google hasn't returned any results for this query."}
     calls = fake_pages(monkeypatch, [nothing, nothing, page(1, size=3)])
-    jobs = asyncio.run(serpapi.search(None, "product manager", COUNTRY, ""))
+    with caplog.at_level("INFO"):
+        jobs = asyncio.run(serpapi.search(None, "product manager", COUNTRY, ""))
     assert [(c["q"], c["location"]) for c in calls] == [
         ("product manager", "Switzerland"),
         ("product manager", "Zurich"),
         ("product manager jobs", "Switzerland"),
     ]
     assert len(jobs) == 3
+    assert "found jobs on try 3 of 3 (with 'jobs')" in caplog.text
+    assert "product manager" not in caplog.text  # search text never reaches the logs
 
 
 def test_every_served_country_has_a_largest_city():

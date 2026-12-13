@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Google Jobs results in Switzerland (and other countries whose name Google doesn't take as a place): when the country's name finds nothing, Google is asked again for the country's largest city (Zurich), which finds jobs around it.
-- Google Jobs results for searches Google wrongly finds nothing for: some common titles ("product manager" in Switzerland) and titles asked in English in German-speaking countries ("product owner" in Switzerland, Germany and Austria). An empty answer is now retried with "jobs" added to the title, then in the country's main language, after the usual places; the logs count which retry worked. Before, such searches showed only Adzuna and Jobicy jobs, with one apply link each.
+- Google Jobs results for some common titles Google wrongly finds nothing for ("product manager" in Switzerland): an empty answer is now retried with "jobs" added to the title, after the usual places. The logs count which retry found jobs and how often none did, to spot other such gaps. Before, such searches showed only Adzuna and Jobicy jobs, with one apply link each.
 - A source that refuses part of a search's simultaneous requests ("too many requests", seen with Adzuna on 5-title searches) is asked again after a short pause instead of losing those job titles.
 
 ### Changed
