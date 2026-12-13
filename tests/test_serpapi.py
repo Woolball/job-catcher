@@ -72,11 +72,28 @@ def test_empty_country_search_retries_with_its_largest_city(monkeypatch):
     assert len(jobs) == 3
 
 
-def test_no_results_anywhere_costs_one_call_per_place(monkeypatch):
+def test_no_results_anywhere_costs_one_call_per_place_and_one_reworded(monkeypatch):
     nothing = {"error": "Google hasn't returned any results for this query."}
-    calls = fake_pages(monkeypatch, [nothing, nothing, nothing])
+    calls = fake_pages(monkeypatch, [nothing, nothing, nothing, nothing])
     assert asyncio.run(serpapi.search(None, "x", COUNTRY, "Tinytown")) == []
-    assert [c["location"] for c in calls] == ["Tinytown", "Switzerland", "Zurich"]
+    assert [(c["q"], c["location"]) for c in calls] == [
+        ("x", "Tinytown"),
+        ("x", "Switzerland"),
+        ("x", "Zurich"),
+        ("x jobs", "Tinytown"),
+    ]
+
+
+def test_a_title_google_finds_nothing_for_is_retried_with_the_word_jobs(monkeypatch):
+    nothing = {"error": "Google hasn't returned any results for this query."}
+    calls = fake_pages(monkeypatch, [nothing, nothing, page(1, size=3)])
+    jobs = asyncio.run(serpapi.search(None, "product manager", COUNTRY, ""))
+    assert [(c["q"], c["location"]) for c in calls] == [
+        ("product manager", "Switzerland"),
+        ("product manager", "Zurich"),
+        ("product manager jobs", "Switzerland"),
+    ]
+    assert len(jobs) == 3
 
 
 def test_every_served_country_has_a_largest_city():

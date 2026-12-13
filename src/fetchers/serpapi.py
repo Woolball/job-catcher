@@ -127,5 +127,9 @@ async def search(session, term, country, region):
         raw_jobs = await _pages(session, {**params, "location": place})
         if raw_jobs:
             break
+    if not raw_jobs:
+        # Google also finds nothing for some common titles anywhere in a country ("product manager" in
+        # Switzerland, Dec 2026) yet plenty once a word is added ("product manager jobs"). One last call.
+        raw_jobs = await _pages(session, {**params, "q": f"{term} jobs", "location": places[0]})
     now = datetime.now(UTC)
     return [_normalise(raw, now) for raw in raw_jobs]
