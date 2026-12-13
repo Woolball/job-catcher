@@ -133,8 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startProgress(hasCv) {
         progressHint.textContent = hasCv
-            ? 'Searching several job sources, then ranking every job against your CV. This usually takes under a minute.'
-            : 'Searching several job sources, then ranking every job by your job titles and keywords. This usually takes under a minute.';
+            ? 'Searching jobs, then ranking against your CV. Usually takes under a minute.'
+            : 'Searching jobs, then ranking by your job titles. Usually takes under a minute.';
         slowTimer = setTimeout(() => {
             progressHint.textContent = 'Still working: searches with several job titles take longest.';
         }, 35000);
