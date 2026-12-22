@@ -102,3 +102,11 @@ def test_same_title_at_different_companies_is_not_merged():
     merged = process_jobs(raw)
     assert len(merged) == 2  # the two IKEA ads merge; Saab stays separate
     assert sorted(job["display_company"].split()[0] for job in merged) == ["Ikea", "Saab"]
+
+
+def test_only_remote_sources_do_not_count_as_local_coverage():
+    from src.fetchers import jobicy, jobtech
+    from src.fetchers.aggregate import local_countries
+
+    assert local_countries([jobicy]) == []
+    assert local_countries([jobicy, jobtech]) == ["se"]

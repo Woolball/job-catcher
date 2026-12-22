@@ -70,7 +70,7 @@ def test_rank_orders_relevant_jobs_first():
     assert ranked[-1]["title"] == "pastry chef"
     scores = [job["combined_score"] for job in ranked]
     assert scores == sorted(scores, reverse=True)
-    assert {job["tier"] for job in ranked} <= {"High match", "Mid match", "Tiny maybe", "Low match"}
+    assert {job["tier"] for job in ranked} <= {"Top match", "Good match", "Worth a look", "Long shot"}
     assert "combined_score" not in JOBS[0]  # the input jobs are left untouched
 
 
@@ -93,9 +93,9 @@ def test_tiers_follow_rank_within_the_search():
     from src.ranking import assign_tiers
 
     tiers = assign_tiers([0.9 - i / 100 for i in range(20)])
-    assert tiers[:2] == ["High match"] * 2 and tiers[2] == "Mid match"
-    assert tiers[-1] == "Low match" and assign_tiers([]) == []
-    assert assign_tiers([0.5, 0.5, 0.5]) == ["High match"] * 3  # ties share the better tier
+    assert tiers[:2] == ["Top match"] * 2 and tiers[2] == "Good match"
+    assert tiers[-1] == "Long shot" and assign_tiers([]) == []
+    assert assign_tiers([0.5, 0.5, 0.5]) == ["Top match"] * 3  # ties share the better tier
 
 
 def test_large_result_sets_are_preselected_by_word_match():

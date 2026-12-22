@@ -5,6 +5,7 @@ import hashlib
 import importlib
 import logging
 import time
+from string import ascii_lowercase
 
 import aiohttp
 
@@ -28,6 +29,13 @@ def load_sources(names):
 
 
 SOURCES = load_sources(Config.SOURCES)
+
+
+def local_countries(sources=None):
+    """Codes of the countries at least one source covers with local jobs, not only remote ones (lowercase)."""
+    local = [s for s in (sources or SOURCES) if not getattr(s, "REMOTE_ONLY", False)]
+    codes = (a + b for a in ascii_lowercase for b in ascii_lowercase)
+    return sorted(c for c in codes if any(s.supports({"code": c, "name": ""}) for s in local))
 
 
 def _cache_key(source, term, country, region):

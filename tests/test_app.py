@@ -159,3 +159,8 @@ def test_cache_roundtrip():
     cache.set_json("test:key", [{"a": 1}], ttl=60)
     assert cache.get_json("test:key") == [{"a": 1}]
     assert cache.get_json("test:missing") is None
+
+
+def test_home_page_lists_the_countries_with_local_jobs(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'data-local-countries="' in page and ",se," in page

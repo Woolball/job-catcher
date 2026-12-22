@@ -7,7 +7,7 @@
 For each persona the app's own pipeline runs on the frozen job list (merge duplicates, then rank). Metrics:
 - NDCG@10: how close the top 10 is to the ideal order of the judge's scores (1.0 = perfect)
 - P@10: share of the top 10 judged a good or strong match (score 2-3), out of what was possible
-- High-tier precision: share of jobs tiered "High match" that the judge scored 2-3
+- High-tier precision: share of jobs tiered "Top match" that the judge scored 2-3
 Component scores are saved in eval/data/scores/<model>.json, so score-combination ideas can be tried offline.
 """
 
@@ -82,7 +82,7 @@ def metrics(order_labels, tiers=None):
     possible = min(10, int(good.sum()))
     result = {"ndcg10": ndcg(labels, 10), "p10": (good[:10].sum() / possible) if possible else None}
     if tiers is not None:
-        high = np.asarray(tiers) == "High match"
+        high = np.asarray(tiers) == "Top match"
         result["high_precision"] = good[high].mean() if high.any() else None
         result["high_count"] = int(high.sum())
     return result

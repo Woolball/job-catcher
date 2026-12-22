@@ -38,7 +38,7 @@
         <meta name="apple-mobile-web-app-title" content="Job Catcher" />
         <link rel="manifest" href="/static/favicon/site.webmanifest" />
     </head>
-    <body data-country-hint="{{ country_hint }}">
+    <body data-country-hint="{{ country_hint }}" data-local-countries="{{ local_countries }}">
 
         <header class="navbar navbar-expand-lg fixed-top">
             <div class="container">
@@ -103,9 +103,19 @@
                                         <div class="d-none">
                                             <input type="text" name="jamesbond" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                                         </div>
-                                        <div class="form-floating mb-2 position-relative">
+                                        <div class="form-floating position-relative">
                                             <input type="text" class="form-control" id="search_terms" name="search_terms" placeholder="e.g. Product Manager, Event Planner" maxlength="500" required>
                                             <label for="search_terms">Up to 5 job titles, separated by commas</label>
+                                        </div>
+                                        <div class="field-foot mb-2">
+                                            <p class="field-note" id="examples">
+                                                Try <button type="button" class="example-link" data-example="Data Analyst">Data Analyst</button>,
+                                                <button type="button" class="example-link" data-example="Nurse">Nurse</button> or
+                                                <button type="button" class="example-link" data-example="Software Engineer">Software Engineer</button>
+                                            </p>
+                                            <p class="field-note" id="rememberNote" hidden>
+                                                Your last search, saved on this device only. <button type="button" id="forgetSearch" class="example-link">Clear</button>
+                                            </p>
                                             <div id="titleCount" class="title-count" aria-live="polite"></div>
                                         </div>
                                         <div class="row g-2 mb-3">
@@ -121,7 +131,7 @@
                                             </div>
 
                                             <!-- State/Region Selector with Search -->
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <div class="form-floating position-relative">
                                                     <select class="form-select" id="region" name="region">
                                                         <option value="" disabled selected>Select Region</option>
@@ -132,16 +142,22 @@
                                             </div>
 
 
-                                            <div class="col-md-3">
+                                            <div class="col-md-4">
                                                 <div class="form-floating position-relative">
                                                     <select class="form-select" id="posted_since" name="posted_since">
-                                                        <option value="month">Past month</option>
-                                                        <option value="week" selected>Past week</option>
+                                                        <option value="month" selected>Past month</option>
+                                                        <option value="week">Past week</option>
                                                         <option value="3days">Past 3 days</option>
                                                         <option value="today">Past day</option>
                                                     </select>
                                                     <label for="posted_since">Posted</label>
                                                 </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <p id="coverageNote" class="coverage-note" aria-live="polite" hidden>
+                                                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                                    <span>Few job sites cover <span id="coverageCountry"></span> yet: expect mostly remote jobs.</span>
+                                                </p>
                                             </div>
                                         </div>
 

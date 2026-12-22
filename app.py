@@ -18,7 +18,7 @@ from src.errors import InputError
 from src.explain import matched_terms
 from src.faq import FAQ
 from src.fetchers import QuotaExceeded
-from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs
+from src.fetchers.aggregate import SOURCES, attributions, coverage_summary, fetch_jobs, local_countries
 from src.forms import validate_and_clean_input
 from src.jobs import dump_ranked_jobs, process_jobs
 from src.monitoring import init_error_reports
@@ -48,6 +48,7 @@ if _mallopt:
 Config.validate()
 init_error_reports()
 logger.info("Job sources: %s", ", ".join(s.NAME for s in SOURCES))
+LOCAL_COUNTRIES = ",".join(local_countries())  # elsewhere only remote jobs can be found: the form says so
 get_embedder()  # load the model at startup, not during the first search
 logger.info("Embedding model: %s; CPU: %s", Config.EMBEDDING_MODEL, cpu_summary())
 
@@ -105,6 +106,7 @@ def index():
     return render_template(
         "home.html",
         country_hint=country_hint,
+        local_countries=LOCAL_COUNTRIES,
         site_url=SITE_URL,
         description=DESCRIPTION,
         faq=FAQ,

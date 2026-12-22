@@ -273,17 +273,50 @@ main section[id] {
     font-weight: 600;
 }
 
-/* Job title counter under the titles field */
-.title-count {
-    min-height: 1.2em;
-    margin-top: 0.3rem;
+/* One quiet line under the titles field: examples while it is empty, then the counter (and the remembered search) */
+.field-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 1.6rem;
+    padding-top: 0.3rem;
+}
+.field-note {
+    margin: 0;
     font-size: var(--jc-text-xs);
     color: var(--jc-muted);
-    text-align: right;
 }
-.title-count.over {
-    color: var(--jc-danger);
-    font-weight: 600;
+.example-link {
+    padding: 0;
+    font: inherit;
+    color: var(--jc-purple);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-decoration-color: var(--jc-purple-line);
+    text-underline-offset: 3px;
+    transition: color var(--jc-fast), text-decoration-color var(--jc-fast);
+}
+.example-link:hover {
+    color: var(--jc-purple-dark);
+    text-decoration-color: currentColor;
+}
+.title-count {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: var(--jc-text-xs);
+    color: var(--jc-muted);
+}
+
+/* Under the country: only remote jobs can be found there */
+.coverage-note {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--jc-text-xs);
+    color: var(--jc-tier-low);
 }
 
 /* Keyword fields, folded until wanted */
@@ -629,6 +662,29 @@ main section[id] {
     text-decoration: none;
 }
 .source-credit::before { content: "Jobs by "; font-weight: 400; }
+
+/* Few or no jobs: ways to widen the search */
+.few-results {
+    margin: 0.25rem 4px 0.75rem;
+    padding: 14px 18px;
+    background: var(--jc-surface-alt);
+    border-radius: var(--jc-radius-md);
+}
+.few-results-text {
+    margin: 0 0 0.6rem;
+    font-size: var(--jc-text-sm);
+    color: var(--jc-text-2);
+}
+.few-results-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.few-results-tip {
+    margin: 0.6rem 0 0;
+    font-size: var(--jc-text-xs);
+    color: var(--jc-muted);
+}
 
 /* About */
 #about .bio-container {

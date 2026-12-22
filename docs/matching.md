@@ -81,10 +81,10 @@ Each job gets a tag based on its place in your results, not on its raw score:
 
 | Tag | Position in the results |
 |---|---|
-| High match | Top 10% |
-| Mid match | Up to 35% |
-| Tiny maybe | Up to 70% |
-| Low match | The rest |
+| Top match | Top 10% |
+| Good match | Up to 35% |
+| Worth a look | Up to 70% |
+| Long shot | The rest |
 
 Raw scores vary a lot from one search to another (language, how detailed the CV is), so the same number does not mean the same thing everywhere. Ranks do. Jobs with equal scores get the better tag.
 
@@ -104,7 +104,7 @@ The current method was chosen by measuring, not guessing. The [ranking evaluatio
 
 - **NDCG@10**: how well the top 10 are ordered (1.0 = perfect).
 - **Good matches in top 10**: the share of the first 10 results judged a good or strong match.
-- **"High match" judged good**: how often the High match tag is right.
+- **"Top match" judged good**: how often the Top match tag (called High match before Dec 2026) is right.
 
 Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../eval/README.md):
 
@@ -112,7 +112,7 @@ Results, December 2026 (14 personas, 523 judged jobs), from [eval/README.md](../
 |---|---|---|---|
 | NDCG@10 | 0.51 | 0.57 | 0.60 |
 | Good matches in top 10 | 50% | 61% | 66% |
-| "High match" judged good | 13% | 55% | 59% |
+| "Top match" judged good | 13% | 55% | 59% |
 | Ranking time (14 searches) | 78 s | 27 s | 23 s |
 
 The first version was tuned with job rankings made by human experts. It also mixed in TF-IDF and "elite keyword" scores between the CV and the ad and used fixed score thresholds for the tags. Those scores ranked barely better than chance and were dropped. Switching to the int8 version of the same model gave equal quality at 2-3 times the speed.

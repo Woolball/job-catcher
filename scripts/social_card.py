@@ -67,9 +67,9 @@ d.text((px(672), px(128)), "Data Analyst +1 · Germany", font=font(16, "regular"
 d.line((px(672), px(158), px(1098), px(158)), fill="#e9ecef", width=px(1.5))
 
 cards = [
-    ("Senior Data Analyst", "High match", "#e3f4e8", "#1b6e30"),
-    ("BI Analyst", "High match", "#e3f4e8", "#1b6e30"),
-    ("Analytics Engineer", "Mid match", "#e5efff", "#0a53be"),
+    ("Senior Data Analyst", "Top match", "#e3f4e8", "#1b6e30"),
+    ("BI Analyst", "Top match", "#e3f4e8", "#1b6e30"),
+    ("Analytics Engineer", "Good match", "#e5efff", "#0a53be"),
 ]
 y = 176
 for title, tier, bg, fg in cards:

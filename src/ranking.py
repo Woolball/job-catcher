@@ -261,7 +261,7 @@ TITLE_WEIGHT = 0.5
 MIN_LANGUAGE_GROUP = 3
 # Tiers by rank within the search (share of results from the top): absolute scores vary too much between
 # searches (languages, how detailed the CV is) to mean the same thing everywhere.
-TIER_CUTS = [(0.10, "High match"), (0.35, "Mid match"), (0.70, "Tiny maybe"), (1.01, "Low match")]
+TIER_CUTS = [(0.10, "Top match"), (0.35, "Good match"), (0.70, "Worth a look"), (1.01, "Long shot")]
 _ranking_slots = threading.BoundedSemaphore(Config.MAX_CONCURRENT_RANKINGS)  # caps peak memory and CPU
 
 

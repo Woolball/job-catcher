@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - [`/llms.txt`](static/llms.txt), a plain-text summary of the site for AI assistants and agents.
   - A 1200x630 sharing image, so links shared on LinkedIn, Slack and elsewhere show a large preview instead of the small logo ([scripts/social_card.py](scripts/social_card.py) redraws it).
 - The FAQ is now a section of the page instead of a pop-up, so search engines weigh it fully; "Tips" in the form opens it at the search tips.
+- Example searches under the job titles field ("Try Data Analyst, Nurse or Software Engineer"): one click shows real results before typing anything.
+- A note under the country when few job sites cover it (e.g. Syria), saying to expect mostly remote jobs.
+- When a search finds fewer than 10 jobs, one-click ways to widen it: past month, the whole country, more job titles.
+- The last search (never the CV) is remembered on the visitor's own device and filled in on return, with a "Clear" link.
 
 ### Fixed
 
@@ -22,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Match tags renamed: Top match, Good match, Worth a look, Long shot (were High match, Mid match, Tiny maybe, Low match).
+- Searches cover the past month by default (was the past week).
 - More Google Jobs results: up to 5 pages (50 jobs) per job title instead of 3, as before 1.0.0, and a daily cap of 100 SerpApi calls instead of 50.
 - Clearer, more accurate page text: the search form says which CV files are accepted and what keywords do; "How it works" names every source and says how the ranking was tuned (first with rankings by human experts, then on the test set); the FAQ explains each source's coverage and Google's daily limit, adds a tip to search in the local language, and the privacy section now mentions the per-visitor search limit, the hosting and the style files; error messages say what to do next.
 - Adzuna jobs no longer have a separate "Jobs by Adzuna" button: their "Adzuna" apply link, which goes to Adzuna's site, now carries the credit Adzuna's terms require (the word "Adzuna", at least 116x23 px).

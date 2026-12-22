@@ -24,6 +24,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const MAX_TITLES = 5;
     const navbar = document.querySelector('.navbar');
     const navMenu = document.getElementById('navbarNav');
+    const regionSelect = document.getElementById('region');
+    const postedSince = document.getElementById('posted_since');
+    const examples = document.getElementById('examples');
+    const coverageNote = document.getElementById('coverageNote');
+    const coverageCountry = document.getElementById('coverageCountry');
+    const rememberNote = document.getElementById('rememberNote');
+    const localCountries = new Set((document.body.dataset.localCountries || '').split(',').filter(Boolean));
+    const SAVED_SEARCH = 'jobcatcher:last-search';
+    let restored = false; // the form holds the visitor's last search
+
 
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 
@@ -42,9 +52,90 @@ document.addEventListener('DOMContentLoaded', () => {
             countrySelect.dispatchEvent(new Event('change'));
         }
     }
+
+    // --- The last search, remembered on this device only (never the CV), so a returning visitor starts from it ---
+
+    function saveSearch() {
+        try {
+            localStorage.setItem(SAVED_SEARCH, JSON.stringify({
+                titles: searchTerms.value,
+                country: countrySelect.value,
+                region: regionSelect.value,
+                since: postedSince.value,
+                preferred: refineInputs[0].value,
+                exclude: refineInputs[1].value,
+            }));
+        } catch { /* storage full or blocked: nothing to remember */ }
+    }
+
+    function restoreSearch() {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(SAVED_SEARCH)); } catch { /* unreadable */ }
+        if (!saved || !saved.titles || !Array.from(countrySelect.options).some(o => o.value === saved.country)) return false;
+        searchTerms.value = saved.titles;
+        countrySelect.value = saved.country;
+        countrySelect.dispatchEvent(new Event('change')); // fills the region list
+        if (saved.region && Array.from(regionSelect.options).some(o => o.value === saved.region)) regionSelect.value = saved.region;
+        if (Array.from(postedSince.options).some(o => o.value === saved.since)) postedSince.value = saved.since;
+        refineInputs[0].value = saved.preferred || '';
+        refineInputs[1].value = saved.exclude || '';
+        restored = true;
+        return true;
+    }
+
+    document.getElementById('forgetSearch').addEventListener('click', () => {
+        try { localStorage.removeItem(SAVED_SEARCH); } catch { /* nothing stored */ }
+        searchTerms.value = '';
+        refineInputs.forEach(input => { input.value = ''; });
+        regionSelect.value = '';
+        postedSince.value = 'month';
+        preselectCountry();
+        restored = false;
+        formChanged();
+        searchTerms.focus();
+    });
+
+    // --- Countries only remote jobs can be found for: say so before searching ---
+
+    function countryCode() {
+        return (countrySelect.value.split(',').pop() || '').trim().toLowerCase();
+    }
+
+    function remoteOnly() {
+        const code = countryCode();
+        return Boolean(code) && localCountries.size > 0 && !localCountries.has(code);
+    }
+
+    function countryName() {
+        const option = countrySelect.selectedOptions[0];
+        return option && option.value ? option.textContent.trim() : '';
+    }
+
+    function updateCoverage() {
+        coverageNote.hidden = !remoteOnly();
+        coverageCountry.textContent = countryName();
+    }
+    countrySelect.addEventListener('change', updateCoverage);
+
     // The country list is filled by crs.min.js on page load; wait for it.
-    if (countrySelect.options.length > 1) preselectCountry();
-    else window.addEventListener('load', preselectCountry);
+    function initForm() {
+        if (!restoreSearch()) preselectCountry();
+        updateCoverage();
+        formChanged();
+    }
+    if (countrySelect.options.length > 1) initForm();
+    else window.addEventListener('load', initForm);
+
+    // --- Example searches, for a first look without typing ---
+
+    examples.querySelectorAll('[data-example]').forEach(chip => {
+        chip.addEventListener('click', () => {
+            searchTerms.value = chip.dataset.example;
+            formChanged();
+            if (countrySelect.value) jobSearchForm.requestSubmit();
+            else countrySelect.reportValidity();
+        });
+    });
 
     // Build an element with optional classes and text. Text is always inserted as text, never as HTML,
     // because job titles, company names, descriptions and links come from third-party job ads.
@@ -98,13 +189,52 @@ document.addEventListener('DOMContentLoaded', () => {
         searchError.replaceChildren();
     }
 
-    function showMessage(message, kind = 'warning') {
-        const box = el('div', `alert alert-${kind}`, message);
-        box.setAttribute('role', 'status');
-        jobResults.replaceChildren(box);
+    function showNoJobs(message) {
+        jobResults.replaceChildren(fewResultsHelp(0, message));
         showHeader('No jobs');
         showResultsArea();
         scrollToCard();
+    }
+
+    // --- Few or no jobs: one-click ways to widen the search, instead of a dead end ---
+
+    function fewResultsHelp(count, message) {
+        const box = el('section', 'few-results');
+        box.setAttribute('aria-label', 'Widen the search');
+        const text = el('p', 'few-results-text');
+        if (count) text.append(el('strong', null, `Only ${count} ${count === 1 ? 'job' : 'jobs'}.`), ' ');
+        if (remoteOnly()) text.append(`Few job sites cover ${countryName()} yet, so results are mostly remote jobs. `);
+        else if (!count && message && !/^No jobs found/.test(message)) text.append(`${message} `);
+        text.append('Widen the search:');
+        box.append(text);
+
+        const actions = el('div', 'few-results-actions');
+        const action = (label, onClick) => {
+            const button = el('button', 'btn btn-sm btn-outline-primary', label);
+            button.type = 'button';
+            button.addEventListener('click', onClick);
+            actions.append(button);
+        };
+        if (postedSince.value !== 'month') {
+            action('Past month', () => {
+                postedSince.value = 'month';
+                jobSearchForm.requestSubmit();
+            });
+        }
+        if (regionSelect.value) {
+            action(`All of ${countryName()}`, () => {
+                regionSelect.value = '';
+                jobSearchForm.requestSubmit();
+            });
+        }
+        action('More job titles', () => {
+            showForm();
+            scrollToCard();
+            searchTerms.focus({ preventScroll: true });
+            searchTerms.setSelectionRange(searchTerms.value.length, searchTerms.value.length);
+        });
+        box.append(actions, el('p', 'few-results-tip', 'Tip: add each title in the local language too.'));
+        return box;
     }
 
     // --- Results header: what was searched, how many jobs, and a way back to the form ---
@@ -197,8 +327,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 showError(data.error || 'Something went wrong. Please try again.');
             } else if (!data.jobs || data.jobs.length === 0) {
-                showMessage(data.message || 'No jobs found. Try other job titles or a wider location.');
+                saveSearch();
+                showNoJobs(data.message);
             } else {
+                saveSearch();
                 displayResults(data.jobs);
             }
         } catch (error) {
@@ -215,15 +347,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Job cards ---
 
+    // Tags, by rank within the search (src/ranking.py TIER_CUTS)
     const TIER_CLASSES = {
-        'High match': 'tier-high',
-        'Mid match': 'tier-moderate',
-        'Tiny maybe': 'tier-low',
-        'Low match': 'tier-irrelevant',
+        'Top match': 'tier-high',
+        'Good match': 'tier-moderate',
+        'Worth a look': 'tier-low',
+        'Long shot': 'tier-irrelevant',
     };
-    // Tiers are given by rank within the search (src/ranking.py TIER_CUTS)
-    const TIER_HELP = 'Tags are given by rank within this search: High match = top 10%, Mid match = next 25%, '
-        + 'Tiny maybe = next 35%, Low match = the rest. Equal scores share the better tag.';
+    const tierClass = tier => TIER_CLASSES[tier] || '';
+    const TIER_HELP = 'Tags are given by rank within this search: Top match = top 10%, Good match = next 25%, '
+        + 'Worth a look = next 35%, Long shot = the rest. Equal scores share the better tag.';
     const VISIBLE_LINKS = 3; // more apply links fold under "+N more"
 
     // "Today", "Yesterday", "3 days ago"; older ads by date. Nothing when the source gave no date.
@@ -333,7 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             title.textContent = job.display_title;
         }
-        const badge = el('span', `tier-badge ${TIER_CLASSES[job.tier] || ''}`, job.tier);
+        const badge = el('span', `tier-badge ${tierClass(job.tier)}`, job.tier);
         badge.title = TIER_HELP;
         head.append(title, badge);
 
@@ -380,6 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.rel = 'noopener noreferrer';
             card.append(link);
         });
+
         return card;
     }
 
@@ -391,12 +525,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (index === 0 || job.tier !== jobs[index - 1].tier) {
                 const heading = el('h2', 'tier-heading');
                 heading.title = TIER_HELP;
-                heading.append(el('span', `tier-dot ${TIER_CLASSES[job.tier] || ''}`), el('span', null, job.tier),
+                heading.append(el('span', `tier-dot ${tierClass(job.tier)}`), el('span', null, job.tier),
                     el('span', 'tier-heading-count', counts[job.tier]));
                 nodes.push(heading);
             }
             nodes.push(jobCard(job, index));
         });
+        if (jobs.length < 10) nodes.push(fewResultsHelp(jobs.length));
         jobResults.replaceChildren(...nodes);
         jobResults.scrollTop = 0;
         showHeader(`${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`);
@@ -435,7 +570,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (count > MAX_TITLES) titleCount.textContent = `${count} of ${MAX_TITLES}: please remove ${count - MAX_TITLES}`;
         titleCount.classList.toggle('over', count > MAX_TITLES);
     }
-    searchTerms.addEventListener('input', updateTitleCount);
+    // One quiet line under the titles field: examples while it is empty, else the counter (and, for a returning
+    // visitor, a note that their last search is filled in, with a way to clear it)
+    function formChanged() {
+        updateTitleCount();
+        updateRefineCount();
+        const empty = searchTerms.value.trim() === '';
+        examples.hidden = !empty;
+        rememberNote.hidden = empty || !restored;
+    }
+    searchTerms.addEventListener('input', formChanged);
 
     // Show how many keyword fields are filled while the section is folded
     function updateRefineCount() {

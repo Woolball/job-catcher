@@ -8,7 +8,7 @@ A free job-search website. Enter a job title and a country, optionally upload yo
 
 - **One search, several sources**: Google Jobs, Adzuna, the public job services of Sweden and Germany, and remote jobs from Jobicy. An ad listed on several sites is shown once, with every apply link.
 - **Best fit first**: each job is tagged High match, Mid match, Tiny maybe or Low match, and shows the words from your CV it also mentions.
-- **Private**: no accounts, cookies, analytics or trackers. Your CV is read in memory and never stored.
+- **Private**: no accounts, cookies, analytics or trackers. Your last search is remembered on your own device only. Your CV is read in memory and never stored.
 
 ## How matching works
 

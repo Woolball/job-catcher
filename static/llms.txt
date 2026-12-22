@@ -7,7 +7,7 @@
 - Searches Google Jobs (via SerpApi, about 100 countries), Adzuna (19 countries), the public job services of Sweden (Arbetsförmedlingen) and Germany (Bundesagentur für Arbeit), and Jobicy (remote jobs) in parallel.
 - Merges duplicate ads into one result with a link to each site.
 - Ranks results by two signals: how close the ad is to the CV in meaning (the all-MiniLM-L6-v2 language model, running on the server, with scores calibrated per language) and how many of the searched job titles and keywords the ad contains, with extra weight when the ad's title matches a searched title.
-- Tags each result High match, Mid match, Tiny maybe or Low match by its rank within the search, and shows the words it shares with the CV.
+- Tags each result Top match, Good match, Worth a look or Long shot by its rank within the search, and shows the words it shares with the CV.
 - Filters: posting date (past day, 3 days, week, month), region, preferred keywords (boost) and excluded keywords (hide).
 - Works in any language: search terms and CVs can be in any language.
 

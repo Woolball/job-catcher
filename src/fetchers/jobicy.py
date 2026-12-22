@@ -7,6 +7,7 @@ from .regions import place_includes_country
 NAME = "jobicy"
 URL = "https://jobicy.com/api/jobs"  # jobs from the last 7 days; docs: https://jobi.cy/apidocs
 LIMIT = 15  # remote jobs complement local ones; don't let them crowd the list
+REMOTE_ONLY = True  # finds remote jobs whatever the country: no local coverage
 
 
 def supports(country):
