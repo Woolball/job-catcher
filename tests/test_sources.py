@@ -1,4 +1,4 @@
-"""Each free source, tested offline against real (trimmed) responses recorded in tests/fixtures/."""
+"""Job sources, tested offline against real (trimmed) responses recorded in tests/fixtures/."""
 
 import asyncio
 import json
@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from config import Config
-from src.fetchers import adzuna, bundesagentur, http, jobicy, jobtech
+from src import cache
+from src.fetchers import adzuna, bundesagentur, http, jobicy, jobtech, thejobsapi
 from src.fetchers.regions import place_includes_country
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -170,3 +171,26 @@ def test_too_many_requests_gives_up_after_the_retries(monkeypatch):
     with pytest.raises(http.SourceError, match="HTTP 429"):
         asyncio.run(http.get_json(session, "https://api.example.test/search"))
     assert session.calls == 2
+
+
+def test_thejobsapi(monkeypatch):
+    """Canadian data analyst search. Only fields used by the source and short text excerpts are kept."""
+
+    async def recorded(session, params):
+        return 200, load("thejobsapi_search.json"), None
+
+    monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "offline")
+    monkeypatch.setattr(cache, "_memory", {})
+    monkeypatch.setattr(thejobsapi, "_get", recorded)
+    jobs = asyncio.run(thejobsapi.search(None, "data analyst", CANADA, ""))
+    check_common_shape(jobs, "thejobsapi")
+    mcgill, vintri, insight = jobs
+    assert mcgill["company"] == "McGill University" and mcgill["location"] == "Sherbrooke, QC"
+    assert mcgill["date_posted"] == "2026-12-23T00:00:00+00:00"
+    assert mcgill["description"].startswith("Please refer to the How to Apply")
+    assert vintri["date_posted"] == "2026-12-23T05:41:25+00:00"  # no posting date, use first_seen_at
+    assert [option["apply_link"] for option in vintri["apply_options"]] == [
+        "https://secure.collage.co/jobs/vintri_technologies/67552",
+        "https://secure.collage.co/jobs/vintri_technologies/67552/apply",
+    ]
+    assert len(insight["apply_options"]) == 1  # same posting and application URL

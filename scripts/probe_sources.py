@@ -2,6 +2,8 @@
 
     uv run python scripts/probe_sources.py            # full matrix, free sources
     uv run python scripts/probe_sources.py --paid     # also SerpApi (needs SERP_API_KEY; ~3 paid calls per query)
+                                                      # and The Jobs API (needs THEJOBSAPI_KEY,
+                                                      # up to 50 jobs per query)
     uv run python scripts/probe_sources.py --quick    # one search per free source; exits 1 if any is broken
 
 For each source: jobs found, jobs no other source had (after merging duplicates), and the share with a real
@@ -39,6 +41,7 @@ MATRIX = [
     ("marketing manager", "Australia", "au", "Sydney"),
     ("accountant", "Poland", "pl", "Warsaw"),
 ]
+PAID = {"serpapi", "thejobsapi"}  # only with --paid: every call, or every job returned, costs
 # One cheap search per free source: the weekly health check
 QUICK = {
     "jobtech": MATRIX[0],
@@ -85,11 +88,11 @@ def pct(part, whole):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--paid", action="store_true", help="include SerpApi (costs paid searches)")
+    parser.add_argument("--paid", action="store_true", help="include SerpApi and The Jobs API (cost paid usage)")
     parser.add_argument("--quick", action="store_true", help="one search per free source; exit 1 if any fails")
     args = parser.parse_args()
 
-    names = [n for n in Config.SOURCES if args.paid or n != "serpapi"]
+    names = [n for n in Config.SOURCES if args.paid or n not in PAID]
     sources = aggregate.load_sources(names)
     now = datetime.now(UTC)
     if args.quick:
