@@ -1,7 +1,7 @@
 """The Jobs API (https://thejobsapi.com/docs/jobs): jobs from career sites and job boards in the US, Canada, the UK,
-Australia and Germany, with ad text when available and the link to the original posting. Paid, with a 14-day free trial.
+Australia and Germany, with ad text when available and the link to the original posting. Free US sample or account search.
 
-Every request and every job returned counts against the plan, so each job title costs at most MAX_REQUESTS
+In account mode, every request and every job returned counts against the plan, so each job title costs at most MAX_REQUESTS
 requests and LIMIT jobs, and two daily budgets cap the rest.
 
 Terms (https://thejobsapi.com/terms): each job shown must keep the link to the original posting (the first apply
@@ -11,6 +11,7 @@ link). Caching and ranking are allowed; no credit label is required.
 import asyncio
 import hashlib
 import logging
+from datetime import UTC, datetime
 
 import aiohttp
 
@@ -23,6 +24,18 @@ logger = logging.getLogger(__name__)
 
 NAME = "thejobsapi"
 URL = "https://api.thejobsapi.com/v1/jobs"
+SAMPLE_URL = "https://api.thejobsapi.com/v1/demo/jobs"
+# The form lists names. The sample accepts only postal codes.
+_STATE_NAMES = (
+    "AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|"
+    "DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|"
+    "KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|"
+    "MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|"
+    "NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|"
+    "PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|"
+    "VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming"
+)
+STATES = {pair[3:].lower(): pair[:2] for pair in _STATE_NAMES.split("|")}
 LIMIT = 50
 MAX_REQUESTS = 3  # per job title, retries included
 MAX_WAIT_SECONDS = 5  # a longer "Retry-After" is not worth holding a search for
@@ -46,7 +59,15 @@ ERRORS = {
 
 
 def supports(country):
-    return bool(Config.THEJOBSAPI_KEY) and country["code"].lower() in COUNTRIES
+    if Config.THEJOBSAPI_MODE == "sample":
+        return country["code"].lower() == "us"
+    return Config.THEJOBSAPI_MODE == "account" and bool(Config.THEJOBSAPI_KEY) and country["code"].lower() in COUNTRIES
+
+
+def cache_scope():
+    if Config.THEJOBSAPI_MODE == "sample":
+        return f"sample:{datetime.now(UTC).date()}"
+    return ""
 
 
 def _reserve(counter, amount, limit):
@@ -78,14 +99,16 @@ def _retry_delay(status, data, retry_after):
     return seconds if 0 <= seconds <= MAX_WAIT_SECONDS else None
 
 
-async def _get(session, params):
+async def _get(session, params, *, sample=False):
     headers = {
         "User-Agent": http.USER_AGENT,
         "Accept": "application/json",
-        "Authorization": f"Bearer {Config.THEJOBSAPI_KEY}",
     }
+    url = SAMPLE_URL if sample else URL
+    if not sample:
+        headers["Authorization"] = f"Bearer {Config.THEJOBSAPI_KEY}"
     try:
-        async with session.get(URL, params=params, headers=headers) as response:
+        async with session.get(url, params=params, headers=headers) as response:
             try:
                 data = await response.json(content_type=None)
             except ValueError:
@@ -93,7 +116,7 @@ async def _get(session, params):
             return response.status, data if isinstance(data, dict) else {}, response.headers.get("Retry-After")
     except (TimeoutError, aiohttp.ClientError, ValueError) as e:
         # Only the error type: the message can contain the URL with the search, or a key refused as a header
-        raise http.SourceError(f"{URL}: {type(e).__name__}") from e
+        raise http.SourceError(f"{url}: {type(e).__name__}") from e
 
 
 def _text(value):
@@ -140,35 +163,54 @@ def _places(code, region):
 async def search(session, term, country, region):
     code = country["code"].lower()
     phrase = term.replace('"', " ").strip()
-    places = _places(code, region)
+    if not supports(country):
+        return []
+    sample = Config.THEJOBSAPI_MODE == "sample"
+    if sample:
+        state = STATES.get(region.lower(), region.upper())
+        if region and state not in STATES.values():
+            logger.info("The Jobs API sample accepts US states only")
+            return []
+        places = [{"state": state} if region else {}]
+    else:
+        places = _places(code, region)
     if not phrase or not places:
         if not places:
             logger.info("The Jobs API: skipped, it does not know the searched region")
         return []
-    params = {"country": COUNTRIES[code][0], "title": f'"{phrase}"', "window": "30d", "description": "text"}
+    params = (
+        {"title": phrase}
+        if sample
+        else {"country": COUNTRIES[code][0], "title": f'"{phrase}"', "window": "30d", "description": "text"}
+    )
     raw_jobs, seen, received, cursor, retried = [], set(), 0, None, False
     for attempt in range(MAX_REQUESTS):
-        wanted = _reserve("thejobsapi_jobs", LIMIT - received, Config.THEJOBSAPI_DAILY_JOB_LIMIT)
-        if not wanted or not _reserve("thejobsapi_calls", 1, Config.THEJOBSAPI_DAILY_CALL_LIMIT):
-            cache.increment_daily("thejobsapi_jobs", -wanted)
-            logger.warning("The Jobs API: today's budget is used up; skipped until tomorrow (UTC)")
-            break
+        wanted = LIMIT - received
+        if not sample:
+            wanted = _reserve("thejobsapi_jobs", wanted, Config.THEJOBSAPI_DAILY_JOB_LIMIT)
+            if not wanted or not _reserve("thejobsapi_calls", 1, Config.THEJOBSAPI_DAILY_CALL_LIMIT):
+                cache.increment_daily("thejobsapi_jobs", -wanted)
+                logger.warning("The Jobs API: today's budget is used up; skipped until tomorrow (UTC)")
+                break
         query = {**params, **places[0], "limit": wanted}
         if cursor:
             query["cursor"] = cursor
         page = []
         try:
-            status, data, retry_after = await _get(session, query)
+            status, data, retry_after = await _get(session, query, sample=sample)
             if status == 200:
                 if not isinstance(data.get("jobs"), list):
                     raise http.SourceError("The Jobs API: unreadable answer")
                 page = data["jobs"]
         finally:
-            cache.increment_daily("thejobsapi_jobs", len(page) - wanted)  # only the jobs that came back count
+            if not sample:
+                cache.increment_daily("thejobsapi_jobs", len(page) - wanted)  # only the jobs that came back count
 
         delay = _retry_delay(status, data, retry_after)
         if status == 200:
-            if region and not cursor:
+            if sample and not cursor and isinstance(data.get("sample"), dict):
+                logger.debug("The Jobs API: shared US sample of %s jobs", data["sample"].get("size"))
+            if not sample and region and not cursor:
                 cache.set_json(_place_key(code, region), next(iter(places[0])))
             received += len(page)
             for raw in page:
@@ -189,6 +231,8 @@ async def search(session, term, country, region):
             logger.warning("%s; keeping the jobs already received", _error(status, data))
             break
         else:
+            if sample:
+                raise http.SourceError(f"HTTP {status} from The Jobs API sample")
             if status == 400 and region and not cursor:
                 cache.set_json(_place_key(code, region), "")
             raise _error(status, data)

@@ -74,6 +74,7 @@ def used():
 @pytest.fixture(autouse=True)
 def setup(monkeypatch):
     cache._memory.clear()
+    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "account")
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", KEY)
 
 
@@ -262,3 +263,27 @@ def test_a_failing_search_is_skipped_and_logged_without_the_key_or_the_search(mo
     assert asyncio.run(aggregate.fetch_all(["data analyst"], CANADA, "", [thejobsapi])) == []
     assert "Source thejobsapi failed" in caplog.text and "HTTP 401" in caplog.text
     assert KEY not in caplog.text and "data analyst" not in caplog.text
+
+
+def test_sample_is_us_only_and_separate_from_the_account(monkeypatch):
+    us = {"code": "us"}
+    account = aggregate._cache_key(thejobsapi, "nurse", us, "Texas")
+    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "sample")
+    assert account != aggregate._cache_key(thejobsapi, "nurse", us, "Texas")
+    session = Session(page(1, "day.1"), page(1, first_id=2))
+    assert len(search(session, "nurse", us, "Texas")) == 2
+    assert session.sent("cursor") == [None, "day.1"]
+    assert session.calls[0]["params"] == {"title": "nurse", "state": "TX", "limit": 50}
+    assert all(c["url"] == thejobsapi.SAMPLE_URL and "Authorization" not in c["headers"] for c in session.calls)
+    monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "")
+    assert thejobsapi.supports(us) and not thejobsapi.supports(CANADA)
+    assert search(session, country=CANADA) == search(session, country=us, region="Dallas") == []
+    assert used() == (0, 0)
+
+
+def test_sample_failure_never_falls_back_to_account(monkeypatch):
+    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "sample")
+    session = Session(problem(403))
+    with pytest.raises(http.SourceError, match="403.*sample"):
+        search(session, country={"code": "us"})
+    assert len(session.calls) == 1 and used() == (0, 0)

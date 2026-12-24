@@ -176,9 +176,11 @@ def test_too_many_requests_gives_up_after_the_retries(monkeypatch):
 def test_thejobsapi(monkeypatch):
     """Canadian data analyst search. Only fields used by the source and short text excerpts are kept."""
 
-    async def recorded(session, params):
+    async def recorded(session, params, *, sample):
+        assert not sample
         return 200, load("thejobsapi_search.json"), None
 
+    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "account")
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "offline")
     monkeypatch.setattr(cache, "_memory", {})
     monkeypatch.setattr(thejobsapi, "_get", recorded)

@@ -25,7 +25,7 @@ The method was chosen by measuring it against 14 real CVs and 523 judged jobs. T
 |---|---|---|
 | `serpapi` (Google Jobs) | About 100 countries | [SerpApi](https://serpapi.com/google-jobs-api) key (free plan or paid) |
 | `adzuna` | 19 countries, including Australia, New Zealand and Poland | Free [Adzuna](https://developer.adzuna.com) key |
-| `thejobsapi` | The US, Canada, the UK, Australia and Germany, with ad text when available | The [Jobs API](https://thejobsapi.com) key (paid, 14-day free trial) |
+| `thejobsapi` | The US, Canada, the UK, Australia and Germany, with ad text when available | The [Jobs API](https://thejobsapi.com) free US sample or account key |
 | `jobtech` | Sweden (Arbetsförmedlingen) | None |
 | `bundesagentur` | Germany (Bundesagentur für Arbeit) | None |
 | `jobicy` | Remote jobs open to the searched country | None |
@@ -55,7 +55,8 @@ Settings are environment variables; see [`.env.example`](.env.example). The main
 | `SERP_API_KEY` | Google Jobs via SerpApi | empty (off) |
 | `SERPAPI_DAILY_CALL_LIMIT` | Most SerpApi calls per day; after that, only the other sources are used | `100` |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna | empty (off) |
-| `THEJOBSAPI_KEY` | [The Jobs API](https://thejobsapi.com/sign-up) (paid, with a free trial) | empty (off) |
+| `THEJOBSAPI_MODE` | Set `sample` to try 500 shared US jobs without a key. They refresh at midnight UTC. | `account` |
+| `THEJOBSAPI_KEY` | Connect your account for full search ([free 14-day trial](https://thejobsapi.com/sign-up), then a subscription) | empty (account search off) |
 | `THEJOBSAPI_DAILY_JOB_LIMIT`, `THEJOBSAPI_DAILY_CALL_LIMIT` | Most jobs and requests The Jobs API is asked for per day; after that, only the other sources are used | `300`, `150` |
 | `SOURCES` | Which sources to use | all six |
 | `REDIS_HOST`, `REDIS_PORT` | Optional Redis for the cache and rate limits; without it, the app's own memory is used | empty, `6379` |

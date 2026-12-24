@@ -68,7 +68,8 @@ class Config:
     ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
     ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "")
 
-    # Paid key with a free trial, from https://thejobsapi.com/sign-up (skipped without it)
+    # Sample access is opt-in, even if no account key is configured.
+    THEJOBSAPI_MODE = os.getenv("THEJOBSAPI_MODE", "account").strip().lower()
     THEJOBSAPI_KEY = os.getenv("THEJOBSAPI_KEY", "").strip()  # sent as a header: no stray line break
     # Every job returned and every request counts against the plan. These defaults keep a month inside the
     # smallest plan (10,000 jobs and 5,000 requests); past either, searches continue with the other sources.
