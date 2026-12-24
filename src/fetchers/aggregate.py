@@ -40,6 +40,9 @@ def local_countries(sources=None):
 
 def _cache_key(source, term, country, region):
     identity = f"{source.NAME}|{term.lower()}|{country['code'].lower()}|{region.lower()}"
+    scope = source.cache_scope() if hasattr(source, "cache_scope") else ""
+    if scope:
+        identity += f"|{scope}"
     return "jobs:v2:" + hashlib.sha256(identity.encode()).hexdigest()
 
 
