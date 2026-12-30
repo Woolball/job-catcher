@@ -18,7 +18,7 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 |---|---|---|---|
 | `serpapi` (Google Jobs) | About 100 countries | SerpApi key | Up to 50 |
 | `adzuna` | 19 countries | Free key | Up to 50 |
-| `thejobsapi` | US, Canada, UK, Australia, Germany | Free US sample or key | Up to 50 |
+| `thejobsapi` | 59 countries | Paid key (free trial) | Up to 50 |
 | `jobtech` | Sweden only | None | Up to 40 |
 | `bundesagentur` | Germany only | None | Up to 25 |
 | `jobicy` | Remote jobs, any country | None | Up to 15 |
@@ -44,15 +44,12 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 
 ### The Jobs API
 
-[The Jobs API](https://thejobsapi.com/docs/jobs) returns jobs from employer career sites, hiring systems and job boards in the United States, Canada, the United Kingdom, Australia and Germany, with ad text when available and the link to the original posting.
-
-**Try with free sample jobs**. Set `THEJOBSAPI_MODE=sample` and search for a title in the US. Leave the region blank or use a US state name or postal abbreviation. The [shared sample](https://thejobsapi.com/docs#us-preview) contains 500 US jobs refreshed daily at midnight UTC. Sample searches use literal title matches, skip city searches, send no key and leave both daily budgets untouched.
-
-**Connect your account**. Keep `THEJOBSAPI_MODE=account` and set `THEJOBSAPI_KEY` for full search in five countries. The free 14-day trial needs no card. Continued access requires a [subscription](https://thejobsapi.com/pricing).
+The [Jobs API](https://thejobsapi.com/docs/jobs) returns jobs from employer career sites, hiring systems and job boards in 59 countries, with ad text when available and the link to the original posting. It is a paid service ([pricing](https://thejobsapi.com/pricing)) with a 14-day free trial (10,000 jobs and 10,000 requests, no card needed).
 
 - **Cost**: every request counts once and every job returned counts once. Each job title makes at most 3 requests (`MAX_REQUESTS`) and receives at most 50 jobs, so a 5-title search costs up to 15 requests and 250 jobs. A page never asks for more jobs than are still wanted. The API can return a short or empty page while more jobs follow, so paging stops only when it says there are no more, or after the 3 requests.
 - **Daily caps**: at most 300 jobs (`THEJOBSAPI_DAILY_JOB_LIMIT`) and 150 requests (`THEJOBSAPI_DAILY_CALL_LIMIT`) per UTC day, which keeps a month inside the smallest plan (10,000 jobs and 5,000 requests). Past either cap, the source is skipped until the next day. Use Redis to share these counts across workers. Without Redis, each process has its own counters that reset on restart.
-- **Regions**: the form's region is sent as the state, province or region by name and, if the API does not read it that way, once more as a town. The API's UK regions are the four nations, not counties, so a UK county is tried as a town only and usually finds nothing. What worked for a place is remembered for 12 hours, so a place the API does not know is not paid for again.
+- **Regions**: US states, Canadian provinces and Australian and German regions are tried by name, then as a city if refused. The UK and 54 [additional countries](https://thejobsapi.com/changelog) use city names directly. Only successful filters are remembered for 12 hours.
+- **Coverage**: the free trial and monthly job allowance plans, including Starter 10k ($15 per month), cover all 59 countries. Country-specific plans cover the markets purchased.
 - **Errors**: a wrong key, an ended trial or a used-up allowance is logged with a link to the page that fixes it, never with the key or the search text ([error reference](https://thejobsapi.com/docs/errors)). "Too many requests" is retried once, after the wait the API asks for (5 seconds at most).
 - **Terms**: [the terms](https://thejobsapi.com/terms) ask that each job shown keeps the link to the original posting; it is the job's first apply link. Caching and ranking are allowed. No credit label is required.
 - **Key**: from [thejobsapi.com](https://thejobsapi.com/sign-up), set as `THEJOBSAPI_KEY` and sent only in the `Authorization` header. Without it, the source is skipped.

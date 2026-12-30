@@ -74,7 +74,6 @@ def used():
 @pytest.fixture(autouse=True)
 def setup(monkeypatch):
     cache._memory.clear()
-    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "account")
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", KEY)
 
 
@@ -89,9 +88,10 @@ def waits(monkeypatch):
     return slept
 
 
-def test_needs_a_key_and_covers_five_countries(monkeypatch):
+def test_needs_a_key_and_covers_59_countries(monkeypatch):
     assert all(thejobsapi.supports({"name": "", "code": code}) for code in ("us", "ca", "gb", "uk", "au", "de"))
-    assert not thejobsapi.supports({"name": "Sweden", "code": "se"})
+    assert len({code for code, _ in thejobsapi.COUNTRIES.values()}) == 59
+    assert not thejobsapi.supports({"name": "", "code": "zz"})
 
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "")
     monkeypatch.setattr(thejobsapi, "_get", lambda *args: pytest.fail("no request should be made"))
@@ -158,8 +158,32 @@ def test_a_uk_county_is_tried_as_a_town_once():
     with pytest.raises(http.SourceError, match="HTTP 400"):
         search(session, country=UK, region="Kent")
     assert session.sent("city") == ["Kent"] and session.sent("region") == [None]
-    assert search(session, term="nurse", country=UK, region="kent") == []  # remembered: nothing is asked
     assert used() == (1, 0)
+
+
+@pytest.mark.parametrize(("code", "city"), [("CH", "Zurich"), ("AE", "Dubai"), ("IN", "Mumbai"), ("SE", "Lund")])
+def test_added_markets_use_city_directly(code, city):
+    session = Session(page(1))
+    country = {"code": code.lower()}
+    assert thejobsapi.supports(country)
+    assert len(search(session, country=country, region=city)) == 1
+    assert session.sent("country") == [code]
+    assert session.sent("city") == [city]
+    assert session.sent("region") == [None]
+
+
+def test_bad_title_does_not_hide_later_jobs_in_ontario():
+    session = Session(problem(400), problem(400), page(1))
+    with pytest.raises(http.SourceError):
+        search(session, term="!!!", region="Ontario")
+    assert len(search(session, term="nurse", region="Ontario")) == 1
+    assert session.sent("province") == ["Ontario", None, "Ontario"]
+    assert used() == (3, 1)
+
+
+def test_ignore_old_negative_place_cache():
+    cache.set_json(thejobsapi._place_key("ca", "Ontario"), "")
+    assert len(search(Session(page(1)), term="nurse", region="Ontario")) == 1
 
 
 @pytest.mark.parametrize(
@@ -263,27 +287,3 @@ def test_a_failing_search_is_skipped_and_logged_without_the_key_or_the_search(mo
     assert asyncio.run(aggregate.fetch_all(["data analyst"], CANADA, "", [thejobsapi])) == []
     assert "Source thejobsapi failed" in caplog.text and "HTTP 401" in caplog.text
     assert KEY not in caplog.text and "data analyst" not in caplog.text
-
-
-def test_sample_is_us_only_and_separate_from_the_account(monkeypatch):
-    us = {"code": "us"}
-    account = aggregate._cache_key(thejobsapi, "nurse", us, "Texas")
-    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "sample")
-    assert account != aggregate._cache_key(thejobsapi, "nurse", us, "Texas")
-    session = Session(page(1, "day.1"), page(1, first_id=2))
-    assert len(search(session, "nurse", us, "Texas")) == 2
-    assert session.sent("cursor") == [None, "day.1"]
-    assert session.calls[0]["params"] == {"title": "nurse", "state": "TX", "limit": 50}
-    assert all(c["url"] == thejobsapi.SAMPLE_URL and "Authorization" not in c["headers"] for c in session.calls)
-    monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "")
-    assert thejobsapi.supports(us) and not thejobsapi.supports(CANADA)
-    assert search(session, country=CANADA) == search(session, country=us, region="Dallas") == []
-    assert used() == (0, 0)
-
-
-def test_sample_failure_never_falls_back_to_account(monkeypatch):
-    monkeypatch.setattr(Config, "THEJOBSAPI_MODE", "sample")
-    session = Session(problem(403))
-    with pytest.raises(http.SourceError, match="403.*sample"):
-        search(session, country={"code": "us"})
-    assert len(session.calls) == 1 and used() == (0, 0)
