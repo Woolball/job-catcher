@@ -18,7 +18,7 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 |---|---|---|---|
 | `serpapi` (Google Jobs) | About 100 countries | SerpApi key | Up to 50 |
 | `adzuna` | 19 countries | Free key | Up to 50 |
-| `thejobsapi` | 59 countries | Paid key (free trial) | Up to 50 |
+| `thejobsapi` | 59 country codes, subject to account access | Paid key (free trial) | Up to 50 |
 | `jobtech` | Sweden only | None | Up to 40 |
 | `bundesagentur` | Germany only | None | Up to 25 |
 | `jobicy` | Remote jobs, any country | None | Up to 15 |
@@ -44,12 +44,12 @@ Each source is one module in [`src/fetchers/`](../src/fetchers/). The `SOURCES` 
 
 ### The Jobs API
 
-The [Jobs API](https://thejobsapi.com/docs/jobs) returns jobs from employer career sites, hiring systems and job boards in 59 countries, with ad text when available and the link to the original posting. It is a paid service ([pricing](https://thejobsapi.com/pricing)) with a 14-day free trial (10,000 jobs and 10,000 requests, no card needed).
+The [Jobs API](https://thejobsapi.com/docs/jobs) returns jobs from employer career sites, hiring systems and job boards in 59 country codes, subject to account access and the link to the original posting. It is a paid service ([pricing](https://thejobsapi.com/pricing)) with a 14-day free trial (10,000 jobs and 10,000 requests, no card needed).
 
 - **Cost**: every request counts once and every job returned counts once. Each job title makes at most 3 requests (`MAX_REQUESTS`) and receives at most 50 jobs, so a 5-title search costs up to 15 requests and 250 jobs. A page never asks for more jobs than are still wanted. The API can return a short or empty page while more jobs follow, so paging stops only when it says there are no more, or after the 3 requests.
 - **Daily caps**: at most 300 jobs (`THEJOBSAPI_DAILY_JOB_LIMIT`) and 150 requests (`THEJOBSAPI_DAILY_CALL_LIMIT`) per UTC day, which keeps a month inside the smallest plan (10,000 jobs and 5,000 requests). Past either cap, the source is skipped until the next day. Use Redis to share these counts across workers. Without Redis, each process has its own counters that reset on restart.
-- **Regions**: US states, Canadian provinces and Australian and German regions are tried by name, then as a city if refused. The UK and 54 [additional countries](https://thejobsapi.com/changelog) use city names directly. Only successful filters are remembered for 12 hours.
-- **Coverage**: the free trial and monthly job allowance plans, including Starter 10k ($15 per month), cover all 59 countries. Country-specific plans cover the markets purchased.
+- **Regions**: US states, Canadian provinces and Australian and German regions are tried by name, then as a city if refused. The UK and 54 additional country codes use city names directly. Only successful filters are remembered for 12 hours.
+- **Coverage**: Job Catcher recognizes 59 country codes. The [pricing page](https://thejobsapi.com/pricing) lists the US, Canada, the UK, Australia and Germany for monthly plans. Check your account’s access before relying on another country.
 - **Errors**: a wrong key, an ended trial or a used-up allowance is logged with a link to the page that fixes it, never with the key or the search text ([error reference](https://thejobsapi.com/docs/errors)). "Too many requests" is retried once, after the wait the API asks for (5 seconds at most).
 - **Terms**: [the terms](https://thejobsapi.com/terms) ask that each job shown keeps the link to the original posting; it is the job's first apply link. Caching and ranking are allowed. No credit label is required.
 - **Key**: from [thejobsapi.com](https://thejobsapi.com/sign-up), set as `THEJOBSAPI_KEY` and sent only in the `Authorization` header. Without it, the source is skipped.

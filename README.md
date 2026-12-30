@@ -25,7 +25,7 @@ The method was chosen by measuring it against 14 real CVs and 523 judged jobs. T
 |---|---|---|
 | `serpapi` (Google Jobs) | About 100 countries | [SerpApi](https://serpapi.com/google-jobs-api) key (free plan or paid) |
 | `adzuna` | 19 countries, including Australia, New Zealand and Poland | Free [Adzuna](https://developer.adzuna.com) key |
-| `thejobsapi` | 59 countries, with ad text when available | The [Jobs API](https://thejobsapi.com) key (paid, 14-day free trial) |
+| `thejobsapi` | 59 country codes, subject to account access | The [Jobs API](https://thejobsapi.com) key (paid, 14-day free trial) |
 | `jobtech` | Sweden (Arbetsförmedlingen) | None |
 | `bundesagentur` | Germany (Bundesagentur für Arbeit) | None |
 | `jobicy` | Remote jobs open to the searched country | None |

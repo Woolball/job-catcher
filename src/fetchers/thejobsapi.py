@@ -1,4 +1,4 @@
-"""The Jobs API (https://thejobsapi.com/docs/jobs): jobs from career sites and job boards in 59 countries, with ad text when available and the link to the original posting. Paid, with a 14-day free trial.
+"""The Jobs API (https://thejobsapi.com/docs/jobs): jobs from career sites and job boards in 59 country codes, subject to account access and the link to the original posting. Paid, with a 14-day free trial.
 
 Every request and every job returned counts against the plan, so each job title costs at most MAX_REQUESTS
 requests and LIMIT jobs, and two daily budgets cap the rest.
