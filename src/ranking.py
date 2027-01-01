@@ -124,9 +124,9 @@ class Embedder:
     """Sentence embeddings (mean or first-token pooling, normalised) from an ONNX model and its tokenizer."""
 
     def __init__(self, repo, file, max_seq, cv_prefix="", job_prefix="", pooling="mean"):
-        self.tokenizer = Tokenizer.from_file(model_file(repo, "tokenizer.json"))
-        self.tokenizer.no_truncation()
-        self.tokenizer.no_padding()
+        tokenizer = Tokenizer.from_file(model_file(repo, "tokenizer.json"))
+        tokenizer.truncation = tokenizer.padding = None  # texts are cut and padded below
+        self.tokenizer = tokenizer.compile()
         with_specials = self.tokenizer.encode("a", add_special_tokens=True).ids
         self.cls_id, self.sep_id = with_specials[0], with_specials[-1]
         self.pad_id = next(i for t in ("[PAD]", "<pad>") if (i := self.tokenizer.token_to_id(t)) is not None)

@@ -23,7 +23,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via tqdm
 deprecated==3.0.1
     # via limits
-filelock==4.3.3
+filelock==4.7.0
     # via huggingface-hub
 flask==3.1.3
     # via
@@ -32,7 +32,7 @@ flask==3.1.3
     #   sentry-sdk
 flask-limiter==4.1.1
     # via job-catcher
-flatbuffers==25.12.19
+flatbuffers==26.12.11
     # via onnxruntime
 frozenlist==1.8.0
     # via
@@ -44,19 +44,19 @@ gunicorn==27.0.1
     # via job-catcher
 h11==0.16.0 ; sys_platform != 'emscripten'
     # via httpcore2
-hf-xet==1.8.0 ; platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+hf-xet==1.8.2 ; platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
     # via huggingface-hub
-httpcore2==2.18.0 ; sys_platform != 'emscripten'
+httpcore2==2.18.4 ; sys_platform != 'emscripten'
     # via httpx2
-httpx2==2.18.0
+httpx2==2.18.4
     # via huggingface-hub
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
-huggingface-hub==2.6.0
+huggingface-hub==2.8.0
     # via
     #   job-catcher
     #   tokenizers
-idna==3.21
+idna==3.22
     # via
     #   anyio
     #   httpx2
@@ -75,11 +75,11 @@ markupsafe==3.0.4
     #   jinja2
     #   sentry-sdk
     #   werkzeug
-multidict==7.2.1
+multidict==7.3.0
     # via
     #   aiohttp
     #   yarl
-numpy==2.5.5
+numpy==2.6.0
     # via
     #   job-catcher
     #   onnxruntime
@@ -96,23 +96,23 @@ propcache==0.5.4
     # via
     #   aiohttp
     #   yarl
-protobuf==7.36.2
+protobuf==7.37.1
     # via onnxruntime
-pypdfium2==5.15.2
+pypdfium2==5.16.1
     # via job-catcher
 python-docx==1.2.0
     # via job-catcher
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via job-catcher
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via huggingface-hub
-rapidfuzz==3.14.7
+rapidfuzz==4.0.1
     # via job-catcher
-redis==8.2.0
+redis==8.2.1
     # via job-catcher
-regex==2026.12.2
+regex==2026.12.31
     # via job-catcher
-sentry-sdk==3.0.2
+sentry-sdk==3.1.0
     # via job-catcher
 setuptools==84.2.1
     # via job-catcher
@@ -120,9 +120,9 @@ stopwordsiso==0.7.1
     # via job-catcher
 striprtf==0.0.35
     # via job-catcher
-tokenizers==0.23.3
+tokenizers==1.0.1
     # via job-catcher
-tqdm==4.70.1
+tqdm==4.70.2
     # via huggingface-hub
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
@@ -138,7 +138,7 @@ typing-extensions==4.16.0
     #   huggingface-hub
     #   limits
     #   python-docx
-urllib3==2.8.0
+urllib3==2.8.1
     # via sentry-sdk
 werkzeug==3.1.9
     # via flask
