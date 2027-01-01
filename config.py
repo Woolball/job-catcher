@@ -70,7 +70,7 @@ class Config:
 
     # Paid key with a free trial, from https://thejobsapi.com/sign-up (skipped without it)
     THEJOBSAPI_KEY = os.getenv("THEJOBSAPI_KEY", "").strip()  # sent as a header: no stray line break
-    # Countries to ask it for (two-letter codes): those in the plan, as others are refused. Monthly plans list these five.
+    # Ask for these five countries by default. Choose two-letter codes covered by your account.
     THEJOBSAPI_COUNTRIES = {
         c.strip().lower() for c in os.getenv("THEJOBSAPI_COUNTRIES", "us,ca,gb,au,de").split(",") if c.strip()
     }
