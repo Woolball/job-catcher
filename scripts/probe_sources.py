@@ -43,7 +43,7 @@ MATRIX = [
 QUICK = {
     "jobtech": MATRIX[0],
     "bundesagentur": MATRIX[3],
-    "jobicy": ("developer", "Canada", "ca", ""),
+    "jobicy": ("manager", "United States", "us", ""),  # a common search: rarer ones can be empty in a quiet week
     "adzuna": MATRIX[8],  # only runs where ADZUNA_APP_ID/KEY are set
 }
 
