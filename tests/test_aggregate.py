@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from src import cache
-from src.fetchers import QuotaExceeded, aggregate, job
+from src.fetchers import QuotaExceeded, adzuna, aggregate, job
 from src.jobs import process_jobs
 
 COUNTRY = {"name": "Switzerland", "code": "ch"}
@@ -102,6 +102,13 @@ def test_same_title_at_different_companies_is_not_merged():
     merged = process_jobs(raw)
     assert len(merged) == 2  # the two IKEA ads merge; Saab stays separate
     assert sorted(job["display_company"].split()[0] for job in merged) == ["Ikea", "Saab"]
+
+
+def test_jobs_carry_the_credit_their_source_requires(monkeypatch):
+    """Adzuna's terms require it."""
+    monkeypatch.setattr(aggregate, "SOURCES", [adzuna, fake_source("other")])
+    assert aggregate.attributions(["other", "adzuna"], COUNTRY) == [adzuna.attribution(COUNTRY)]
+    assert aggregate.attributions(["other"], COUNTRY) == aggregate.attributions(None, COUNTRY) == []
 
 
 def test_only_remote_sources_do_not_count_as_local_coverage():

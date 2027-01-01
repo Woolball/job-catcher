@@ -10,6 +10,7 @@ os.environ.update(
         "SOURCES": "serpapi,jobtech,bundesagentur,jobicy",
         "SERP_API_KEY": "test-key",
         "REDIS_HOST": "",
+        "SENTRY_DSN": "",  # never report test errors, whatever .env says
         "SERPAPI_DAILY_CALL_LIMIT": "1000",
     }
 )

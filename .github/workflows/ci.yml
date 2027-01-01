@@ -22,6 +22,16 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Cache AI model
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('src/ranking.py') }}
+
+      # Tests come first: a later step that fails must not hide whether the app works
+      - name: Tests
+        run: uv run pytest
+
       - name: Lint
         run: |
           uv run ruff check .
@@ -31,12 +41,3 @@ jobs:
         run: |
           ./scripts/export-requirements.sh
           git diff --exit-code requirements.txt
-
-      - name: Cache AI model
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/huggingface
-          key: hf-${{ hashFiles('src/ranking.py') }}
-
-      - name: Tests
-        run: uv run pytest

@@ -5,6 +5,7 @@ from html import escape
 from io import BytesIO
 
 import pytest
+import redis
 
 import app as app_module
 from config import Config
@@ -151,6 +152,12 @@ def test_honeypot_blocks_bots(client):
     assert client.post("/search-jobs", data={**FORM, "jamesbond": "007"}).status_code == 400
 
 
+def test_excluding_every_job_says_so(client):
+    response = client.post("/search-jobs", data={**FORM, "exclude_keywords": "sql, img"})
+    assert response.status_code == 200
+    assert response.get_json()["jobs"] == [] and "excluded keywords" in response.get_json()["message"]
+
+
 def test_quota_exceeded_returns_503(client, monkeypatch):
     async def fetch(*args):
         raise QuotaExceeded()
@@ -172,6 +179,39 @@ def test_cache_roundtrip():
     cache.set_json("test:key", [{"a": 1}], ttl=60)
     assert cache.get_json("test:key") == [{"a": 1}]
     assert cache.get_json("test:missing") is None
+
+
+def test_redis_is_used_when_configured_and_its_failure_is_survived(monkeypatch):
+    """The live site runs on Redis, the other tests on memory."""
+    stored = {}
+
+    class FakeRedis:
+        get = staticmethod(stored.get)
+        expire = staticmethod(lambda key, ttl: None)
+
+        @staticmethod
+        def setex(key, ttl, value):
+            stored[key] = value
+
+        @staticmethod
+        def incrby(key, amount):
+            stored[key] = stored.get(key, 0) + amount
+            return stored[key]
+
+    def fail(*args):
+        raise redis.RedisError("down")
+
+    monkeypatch.setattr(cache, "_memory", {})
+    monkeypatch.setattr(cache, "_redis_client", FakeRedis)
+    cache.set_json("key", [{"a": 1}])
+    assert cache.get_json("key") == [{"a": 1}] and cache.get_json("missing") is None
+    assert [cache.increment_daily("calls", 2), cache.increment_daily("calls")] == [2, 3]
+    assert len(stored) == 2 and cache._memory == {}
+
+    for name in ("get", "setex", "incrby"):
+        monkeypatch.setattr(FakeRedis, name, fail)
+    cache.set_json("key", [])
+    assert cache.get_json("key") is None and cache.increment_daily("calls") == 1
 
 
 def test_home_page_lists_the_countries_with_local_jobs(client):

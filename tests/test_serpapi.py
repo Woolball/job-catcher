@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -119,6 +120,34 @@ def test_daily_budget_is_enforced(monkeypatch):
     monkeypatch.setattr(Config, "SERPAPI_DAILY_CALL_LIMIT", 0)
     with pytest.raises(QuotaExceeded):
         asyncio.run(serpapi._get_page(None, {}))
+
+
+@pytest.mark.parametrize(
+    ("statuses", "calls", "found"),
+    [([200], 1, True), ([503, 200], 2, True), ([401], 1, False), ([500, 500, 500], 3, False)],
+)
+def test_only_passing_errors_are_retried_as_each_call_is_paid(monkeypatch, statuses, calls, found):
+    class Response:
+        def __init__(self, status):
+            self.status = status
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def json(self):
+            return page(1)
+
+        async def text(self):
+            return "error"
+
+    answers = [Response(status) for status in statuses]
+    session = SimpleNamespace(get=lambda url, params: answers.pop(0))
+    result = asyncio.run(serpapi._get_page(session, {}, backoff_factor=0))
+    assert result == (page(1) if found else None)
+    assert cache.increment_daily("serpapi_calls", 0) == calls and answers == []
 
 
 def test_only_countries_google_jobs_serves_are_searched():
