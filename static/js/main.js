@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const localCountries = new Set((document.body.dataset.localCountries || '').split(',').filter(Boolean));
     const SAVED_SEARCH = 'jobcatcher:last-search';
     let restored = false; // the form holds the visitor's last search
+    const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail })); // heard by visit.js
 
 
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
@@ -209,25 +210,26 @@ document.addEventListener('DOMContentLoaded', () => {
         box.append(text);
 
         const actions = el('div', 'few-results-actions');
-        const action = (label, onClick) => {
+        const action = (label, name, onClick) => {
             const button = el('button', 'btn btn-sm btn-outline-primary', label);
             button.type = 'button';
+            button.dataset.visit = name;
             button.addEventListener('click', onClick);
             actions.append(button);
         };
         if (postedSince.value !== 'month') {
-            action('Past month', () => {
+            action('Past month', 'widen_month', () => {
                 postedSince.value = 'month';
                 jobSearchForm.requestSubmit();
             });
         }
         if (regionSelect.value) {
-            action(`All of ${countryName()}`, () => {
+            action(`All of ${countryName()}`, 'widen_country', () => {
                 regionSelect.value = '';
                 jobSearchForm.requestSubmit();
             });
         }
-        action('More job titles', () => {
+        action('More job titles', 'widen_titles', () => {
             showForm();
             scrollToCard();
             searchTerms.focus({ preventScroll: true });
@@ -299,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearError();
         if (titleList().length > MAX_TITLES) {
             showError(`Please enter at most ${MAX_TITLES} job titles.`);
+            tell('search-ended', { failed: 'titles' });
             searchTerms.focus();
             return;
         }
@@ -307,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (file && !/\.(pdf|docx|rtf|txt)$/i.test(file.name)) {
             fileInput.value = '';
             showError('Invalid file type. Please upload a .pdf, .docx, .rtf or .txt file.');
+            tell('search-ended', { failed: 'file-type' });
             fileInput.focus();
             return;
         }
@@ -315,6 +319,13 @@ document.addEventListener('DOMContentLoaded', () => {
         searchController = controller;
         setSearching(true);
         startProgress(Boolean(file));
+        const yesNo = value => (value ? 'yes' : 'no');
+        tell('search-started', {
+            cv: yesNo(file),
+            keywords: yesNo(refineInputs.some(input => input.value.trim())),
+            titles: String(titleList().length),
+            remote_only: yesNo(remoteOnly()),
+        });
 
         try {
             const response = await fetch('/search-jobs', {
@@ -326,18 +337,22 @@ document.addEventListener('DOMContentLoaded', () => {
             stopProgress();
             if (!response.ok) {
                 showError(data.error || 'Something went wrong. Please try again.');
+                tell('search-ended', { failed: { 400: 'refused', 413: 'too-large', 429: 'limit' }[response.status] || 'server' });
             } else if (!data.jobs || data.jobs.length === 0) {
                 saveSearch();
                 showNoJobs(data.message);
+                tell('search-ended', { jobs: 0 });
             } else {
                 saveSearch();
                 displayResults(data.jobs);
+                tell('search-ended', { jobs: data.jobs.length });
             }
         } catch (error) {
             stopProgress();
             if (error.name !== 'AbortError') {
                 console.error('Error fetching job results:', error);
                 showError('We couldn’t reach Job Catcher. Please check your connection and try again.');
+                tell('search-ended', { failed: 'network' });
             }
         } finally {
             searchController = null;
@@ -435,6 +450,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function jobCard(job, index) {
         const card = el('article', 'job-card');
+        card.dataset.tier = job.tier;
+        card.dataset.position = index + 1;
 
         // Some sources require a credit on each of their ads (Adzuna: the word "Adzuna", at least 116x23 px, linking
         // to its local site). When the ad's apply link already is that link, it carries the credit, saving a line.

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Anonymous visit notes in the server log, to learn what works and what doesn't: where visitors come from, how far they get, whether jobs are found and opened, and what fails. Searched job titles and keywords are noted only when several employers use them in the ads found. No cookies or IDs ([src/visits.py](src/visits.py)).
 - The [Jobs API](https://thejobsapi.com) as an optional job source, in five countries by default and up to 59: ad text when available and a link to the original posting. It is a paid service with a free trial, off unless `THEJOBSAPI_KEY` is set, with daily caps on the jobs and requests it may use ([docs/sources.md](docs/sources.md#the-jobs-api)).
 - Easier for search engines and AI assistants to understand and cite:
   - Structured data (schema.org) on the home page: what the app is and does, that it is free, its author, its source code and the FAQ, built from the same text as the page ([src/seo.py](src/seo.py), [src/faq.py](src/faq.py)).

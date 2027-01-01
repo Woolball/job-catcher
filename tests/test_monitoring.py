@@ -1,5 +1,6 @@
 """Error reports must help fix crashes without carrying visitors' data or API keys."""
 
+import logging
 from io import BytesIO
 
 import pytest
@@ -37,7 +38,9 @@ def reports(monkeypatch):
     sentry_sdk.init()  # back to a disabled client for the other tests
 
 
-def test_a_failed_search_is_reported_without_cv_form_text_or_keys(reports, monkeypatch):
+def test_a_failed_search_is_reported_without_cv_form_text_or_keys(reports, monkeypatch, caplog):
+    caplog.set_level(logging.INFO)  # as on the live site: reports carry the log lines that led to the error
+
     async def failing_fetch(search_terms, country, location, interval):
         try:
             raise ConnectionError(f"GET https://serpapi.com/search.json?api_key={API_KEY}&q=x failed")
@@ -48,6 +51,7 @@ def test_a_failed_search_is_reported_without_cv_form_text_or_keys(reports, monke
     app_module.app.config["TESTING"] = True
     app_module.limiter.reset()
     with app_module.app.test_client() as client:
+        client.post("/visit", json={"part": "first", "from": "ecosia"}, headers={"User-Agent": "Mozilla/5.0"})
         response = client.post(
             "/search-jobs",
             data={
@@ -65,6 +69,8 @@ def test_a_failed_search_is_reported_without_cv_form_text_or_keys(reports, monke
     assert CV_MARKER not in sent
     assert FORM_MARKER not in sent
     assert API_KEY not in sent
+    assert "Search: 1 term" in sent
+    assert "Visit:" not in sent  # usage notes stay in the server log
 
 
 def test_reports_are_off_without_a_dsn(monkeypatch):

@@ -50,6 +50,7 @@ def validate_and_clean_input(form: Mapping[str, str], files: Mapping[str, FileSt
         "region": region,
         "interval": interval,
         "cv_text": cv_text,
+        "keywords": preferred_keywords_pure,
         "preferred_keywords": preferred_keywords,
         "required_keywords": split_terms(form.get("required_keywords")),
         "exclude_keywords": split_terms(form.get("exclude_keywords")),

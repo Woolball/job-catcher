@@ -42,7 +42,9 @@ def init_error_reports():
         return False
     import sentry_sdk
     from sentry_sdk.integrations.flask import FlaskIntegration
-    from sentry_sdk.integrations.logging import LoggingIntegration
+    from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
+
+    ignore_logger("src.visits")  # visit notes stay in the server log
 
     sentry_sdk.init(
         dsn=Config.SENTRY_DSN,

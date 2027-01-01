@@ -44,12 +44,13 @@ FAQ = [
         "id": "privacy",
         "icon": "bi-shield-lock",
         "question": "What happens to my CV and my data?",
-        "answer": f"""<p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
+        "answer": f"""<p>Your privacy is a priority. There are no accounts, cookies or trackers.</p>
 <ul>
 <li>Your CV is processed in memory to rank the results and discarded immediately. It is never stored.</li>
 <li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, {JOBS_API_PRIVACY}and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
 <li>Your IP address is used only to limit how many searches one visitor can run (10 a minute, 60 a day), and is kept no longer than a day.</li>
 <li>Your last search (job titles, country and options, never your CV) is remembered in your browser, on your device only, so it is filled in when you come back. "Clear it", under the search button, forgets it.</li>
+<li>To improve the site, we briefly keep anonymous notes on how it is used, including common job titles and keywords. Never who you are, and nothing from your CV.</li>
 <li>Server logs keep only technical information (e.g. number of job titles, country, errors) for a short time. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so it can be fixed.</li>
 <li>The site is hosted by <a href="https://render.com/" target="_blank" rel="noopener noreferrer">Render</a> in Frankfurt. Page styles are loaded from jsDelivr, and job board icons from DuckDuckGo.</li>
 </ul>

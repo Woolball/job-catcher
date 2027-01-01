@@ -12,12 +12,13 @@ graceful_timeout = 30
 accesslog = "-"
 
 
-class _SkipHealthChecks(logging.Filter):
-    """Render calls /healthz every few seconds; keep those out of the access log."""
+class _SkipQuietRequests(logging.Filter):
+    """Kept out of the access log: /healthz, called by Render every few seconds, and /visit, whose anonymous notes
+    (src/visits.py) must not be logged next to the sender's browser details."""
 
     def filter(self, record):
-        return "/healthz" not in record.getMessage()
+        return not any(path in record.getMessage() for path in ("/healthz", "POST /visit "))
 
 
 def on_starting(server):
-    logging.getLogger("gunicorn.access").addFilter(_SkipHealthChecks())
+    logging.getLogger("gunicorn.access").addFilter(_SkipQuietRequests())

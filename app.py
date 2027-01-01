@@ -14,6 +14,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
+from src import visits
 from src.errors import InputError
 from src.explain import matched_terms
 from src.faq import FAQ
@@ -106,12 +107,23 @@ def index():
     return render_template(
         "home.html",
         country_hint=country_hint,
+        came_from=visits.came_from(request.args, request.referrer, request.host)
+        if visits.welcome(request.headers)
+        else None,
         local_countries=LOCAL_COUNTRIES,
         site_url=SITE_URL,
         description=DESCRIPTION,
         faq=FAQ,
         structured_data=STRUCTURED_DATA,
     )
+
+
+@app.route("/visit", methods=["POST"])
+@limiter.limit("30 per minute")
+def visit_note():
+    """What happened during a visit, without who or what was typed (src/visits.py)."""
+    visits.record(request.get_json(force=True, silent=True), request.headers)
+    return "", 204
 
 
 def json_error(message, status):
@@ -145,10 +157,12 @@ def search_jobs():
             fetch_jobs(form_input["search_terms"], form_input["country"], form_input["region"], form_input["interval"])
         )
         if not jobs:
+            visits.record_search(form_input, [], request.headers)
             return jsonify({"jobs": [], "message": "No jobs found 😔. Try other job titles or a wider location."})
 
         fetched = time.monotonic()
         merged = process_jobs(jobs)
+        visits.record_search(form_input, merged, request.headers)
         logger.info("Coverage: %s", coverage_summary(jobs, merged))
         del jobs  # the raw ads aren't needed any more: free them before the memory-hungry ranking
         ranked = rank_job_descriptions(
