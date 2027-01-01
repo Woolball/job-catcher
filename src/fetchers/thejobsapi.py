@@ -1,4 +1,5 @@
-"""The Jobs API (https://thejobsapi.com/docs/jobs): jobs from career sites and job boards in 59 country codes, subject to account access and the link to the original posting. Paid, with a 14-day free trial.
+"""The Jobs API (https://thejobsapi.com/docs/jobs): jobs from career sites and job boards in 59
+countries, with the link to the original posting. Paid, with a 14-day free trial.
 
 Every request and every job returned counts against the plan, so each job title costs at most MAX_REQUESTS
 requests and LIMIT jobs, and two daily budgets cap the rest.
@@ -25,74 +26,18 @@ URL = "https://api.thejobsapi.com/v1/jobs"
 LIMIT = 50
 MAX_REQUESTS = 3  # per job title, retries included
 MAX_WAIT_SECONDS = 5  # a longer "Retry-After" is not worth holding a search for
-# Country code -> the API's code and its filter for a state or province given by name.
-# Its UK regions are the four nations, not the counties the form lists, so there only towns are tried.
-# The additional markets accept city names, without the subdivision filters above.
-CITY_MARKETS = [
-    "AE",
-    "AR",
-    "AT",
-    "BE",
-    "BG",
-    "BR",
-    "CH",
-    "CL",
-    "CN",
-    "CO",
-    "CR",
-    "CZ",
-    "DK",
-    "EG",
-    "ES",
-    "FI",
-    "FR",
-    "GR",
-    "GT",
-    "HK",
-    "HU",
-    "ID",
-    "IE",
-    "IN",
-    "IT",
-    "JP",
-    "KR",
-    "LT",
-    "LU",
-    "MA",
-    "MX",
-    "MY",
-    "NG",
-    "NL",
-    "NO",
-    "NZ",
-    "PE",
-    "PH",
-    "PK",
-    "PL",
-    "PT",
-    "QA",
-    "RO",
-    "RS",
-    "SA",
-    "SE",
-    "SG",
-    "SK",
-    "TH",
-    "TR",
-    "TW",
-    "UA",
-    "VN",
-    "ZA",
-]
+# Country -> the API's filter for a region picked in the form. None: it has no such filter there (or, in the UK, only
+# for the four nations, not the form's counties), so the region is looked up as a place name.
 COUNTRIES = {
-    **{code.lower(): (code, None) for code in CITY_MARKETS},
-    "us": ("US", "state"),
-    "ca": ("CA", "province"),
-    "gb": ("GB", None),
-    "uk": ("GB", None),
-    "au": ("AU", "region"),
-    "de": ("DE", "region"),
-}
+    **dict.fromkeys((
+        "ae", "ar", "at", "be", "bg", "br", "ch", "cl", "cn", "co", "cr", "cz", "dk", "eg", "es", "fi", "gb", "gr",
+        "gt", "hk", "hu", "id", "in", "jp", "kr", "lt", "lu", "ma", "mx", "my", "ng", "no", "nz", "pe", "ph", "pk",
+        "pl", "qa", "ro", "rs", "sa", "se", "sg", "sk", "th", "tr", "tw", "ua", "vn", "za",
+    )),
+    **dict.fromkeys(("au", "de", "fr", "ie", "it", "nl", "pt"), "region"),
+    "ca": "province",
+    "us": "state",
+}  # fmt: skip
 ERRORS = {
     400: "a search parameter was refused",
     401: "the key was not accepted (check THEJOBSAPI_KEY; keys: https://thejobsapi.com/dashboard/keys)",
@@ -103,7 +48,8 @@ ERRORS = {
 
 
 def supports(country):
-    return bool(Config.THEJOBSAPI_KEY) and country["code"].lower() in COUNTRIES
+    code = country["code"].lower()
+    return bool(Config.THEJOBSAPI_KEY) and code in COUNTRIES and code in Config.THEJOBSAPI_COUNTRIES
 
 
 def _reserve(counter, amount, limit):
@@ -182,13 +128,13 @@ def _place_key(code, region):
 
 
 def _places(code, region):
-    """The filters to try for a region, in order. The form lists states and provinces, but a town may be typed.
+    """The filters to try for a region, in order: as a state or region where the API has those, then as a place name.
 
-    Only remember a working filter. A bad title can also cause a 400.
+    Only a filter that worked is remembered: a refusal (HTTP 400) can also be about the job title.
     """
     if not region:
         return [{}]
-    subdivision = COUNTRIES[code][1]
+    subdivision = COUNTRIES[code]
     places = [{subdivision: region}, {"city": region}] if subdivision else [{"city": region}]
     known = cache.get_json(_place_key(code, region))
     return [place for place in places if known in place] or places
@@ -200,7 +146,7 @@ async def search(session, term, country, region):
     places = _places(code, region)
     if not phrase:
         return []
-    params = {"country": COUNTRIES[code][0], "title": f'"{phrase}"', "window": "30d", "description": "text"}
+    params = {"country": code.upper(), "title": f'"{phrase}"', "window": "30d", "description": "text"}
     raw_jobs, seen, received, cursor, retried = [], set(), 0, None, False
     for attempt in range(MAX_REQUESTS):
         wanted = _reserve("thejobsapi_jobs", LIMIT - received, Config.THEJOBSAPI_DAILY_JOB_LIMIT)

@@ -75,6 +75,7 @@ def used():
 def setup(monkeypatch):
     cache._memory.clear()
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", KEY)
+    monkeypatch.setattr(Config, "THEJOBSAPI_COUNTRIES", set(thejobsapi.COUNTRIES))
 
 
 @pytest.fixture
@@ -89,14 +90,23 @@ def waits(monkeypatch):
 
 
 def test_needs_a_key_and_covers_59_countries(monkeypatch):
-    assert all(thejobsapi.supports({"name": "", "code": code}) for code in ("us", "ca", "gb", "uk", "au", "de"))
-    assert len({code for code, _ in thejobsapi.COUNTRIES.values()}) == 59
+    assert all(thejobsapi.supports({"name": "", "code": code}) for code in ("us", "ca", "gb", "au", "de", "ch"))
+    assert len(thejobsapi.COUNTRIES) == 59
     assert not thejobsapi.supports({"name": "", "code": "zz"})
 
     monkeypatch.setattr(Config, "THEJOBSAPI_KEY", "")
     monkeypatch.setattr(thejobsapi, "_get", lambda *args: pytest.fail("no request should be made"))
     assert not thejobsapi.supports(CANADA)
     assert asyncio.run(aggregate.fetch_all(["data analyst"], CANADA, "", [thejobsapi])) == []
+
+
+def test_only_the_countries_of_the_plan_are_asked_for(monkeypatch):
+    """A country outside the plan is refused, which would use up the daily budget and promise local jobs in the form."""
+    monkeypatch.setattr(Config, "THEJOBSAPI_COUNTRIES", {"us", "ca"})
+    monkeypatch.setattr(thejobsapi, "_get", lambda *args: pytest.fail("no request should be made"))
+    switzerland = {"name": "Switzerland", "code": "ch"}
+    assert asyncio.run(aggregate.fetch_all(["nurse"], switzerland, "", [thejobsapi])) == [] and used() == (0, 0)
+    assert aggregate.local_countries([thejobsapi]) == ["ca", "us"]
 
 
 def test_quoted_title_and_sparse_remote_job():
@@ -143,7 +153,7 @@ def test_stops_at_50_jobs_or_3_requests_even_with_a_cursor():
     assert used() == (4, 50)
 
 
-@pytest.mark.parametrize(("code", "name"), [("ca", "province"), ("us", "state"), ("de", "region")])
+@pytest.mark.parametrize(("code", "name"), [("ca", "province"), ("us", "state"), ("de", "region"), ("fr", "region")])
 def test_a_region_is_asked_by_name_then_as_a_town_and_the_answer_is_remembered(code, name):
     country = {"name": "", "code": code}
     session = Session(problem(400), page(2), page(2))

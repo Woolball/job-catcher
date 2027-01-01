@@ -70,6 +70,10 @@ class Config:
 
     # Paid key with a free trial, from https://thejobsapi.com/sign-up (skipped without it)
     THEJOBSAPI_KEY = os.getenv("THEJOBSAPI_KEY", "").strip()  # sent as a header: no stray line break
+    # Countries to ask it for (two-letter codes): those in the plan, as others are refused. Monthly plans list these five.
+    THEJOBSAPI_COUNTRIES = {
+        c.strip().lower() for c in os.getenv("THEJOBSAPI_COUNTRIES", "us,ca,gb,au,de").split(",") if c.strip()
+    }
     # Every job returned and every request counts against the plan. These defaults keep a month inside the
     # smallest plan (10,000 jobs and 5,000 requests); past either, searches continue with the other sources.
     THEJOBSAPI_DAILY_JOB_LIMIT = _int("THEJOBSAPI_DAILY_JOB_LIMIT", 300)

@@ -1,3 +1,4 @@
+import importlib
 import json
 import re
 from html import escape
@@ -6,7 +7,9 @@ from io import BytesIO
 import pytest
 
 import app as app_module
+from config import Config
 from src import cache
+from src import faq as faq_module
 from src.faq import FAQ
 from src.fetchers import QuotaExceeded
 
@@ -114,6 +117,16 @@ def test_structured_data_describes_the_app_and_repeats_the_visible_faq(client):
     questions = [q["name"] for q in graph["FAQPage"]["mainEntity"]]
     assert questions == [item["question"] for item in FAQ]
     assert all(escape(question) in html for question in questions)  # each one is also on the page
+
+
+@pytest.mark.parametrize(("key", "named"), [("", False), ("a-key", True)])
+def test_faq_names_the_jobs_api_only_when_it_is_used(monkeypatch, key, named):
+    """Visitors are told where their search terms go."""
+    with monkeypatch.context() as m:
+        m.setattr(Config, "THEJOBSAPI_KEY", key)
+        answers = {q["id"]: q["answer"] for q in importlib.reload(faq_module).FAQ}
+    importlib.reload(faq_module)
+    assert all(("The Jobs API" in answers[q]) is named for q in ("sources", "privacy"))
 
 
 def test_llms_txt_summarises_the_site(client):

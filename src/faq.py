@@ -1,6 +1,13 @@
 """The FAQ: shown on the home page and, word for word, in its structured data for search engines and AI assistants
 (src/seo.py). Answers are trusted HTML written here, never user input."""
 
+from config import Config
+
+# Optional source, named only where it is switched on
+JOBS_API = '<a href="https://thejobsapi.com/" target="_blank" rel="noopener noreferrer">The Jobs API</a>'
+JOBS_API_ITEM = f"<li>{JOBS_API}, for some countries.</li>\n" if Config.THEJOBSAPI_KEY else ""
+JOBS_API_PRIVACY = f"{JOBS_API} for some countries, " if Config.THEJOBSAPI_KEY else ""
+
 FAQ = [
     {
         "id": "search-tips",
@@ -17,12 +24,12 @@ FAQ = [
         "id": "sources",
         "icon": "bi-globe",
         "question": "Where do the results come from?",
-        "answer": """<p>Job Catcher searches the sources that cover your country, all at once:</p>
+        "answer": f"""<p>Job Catcher searches the sources that cover your country, all at once:</p>
 <ul>
 <li><strong>Google Jobs</strong>, which gathers ads from job boards such as LinkedIn, Indeed and Glassdoor and from company career pages, in about 100 countries. Google searches are subject to a daily quota; once it is reached, results come from the other sources.</li>
 <li><strong>Adzuna</strong>, in 19 countries including the UK, the US, Australia and much of Europe.</li>
 <li>The public job services of <strong>Sweden</strong> and <strong>Germany</strong>.</li>
-<li><strong>Jobicy</strong> for remote jobs.</li>
+{JOBS_API_ITEM}<li><strong>Jobicy</strong> for remote jobs.</li>
 </ul>
 <p>The same job listed on several sites is shown once, with a link to each site.</p>""",
     },
@@ -37,10 +44,10 @@ FAQ = [
         "id": "privacy",
         "icon": "bi-shield-lock",
         "question": "What happens to my CV and my data?",
-        "answer": """<p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
+        "answer": f"""<p>Your privacy is a priority. There are no accounts, cookies, analytics or trackers.</p>
 <ul>
 <li>Your CV is processed in memory to rank the results and discarded immediately. It is never stored.</li>
-<li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
+<li>Your search terms and location (never your CV) are sent to the job sources we search: <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpApi</a> (Google Jobs), the public job services of Sweden (<a href="https://jobtechdev.se/" target="_blank" rel="noopener noreferrer">Arbetsförmedlingen</a>) and Germany (<a href="https://www.arbeitsagentur.de/" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit</a>) when you search there, <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a>, {JOBS_API_PRIVACY}and <a href="https://jobicy.com/" target="_blank" rel="noopener noreferrer">Jobicy</a> for remote jobs. Their results may be kept for up to 12 hours so repeated searches are faster.</li>
 <li>Your IP address is used only to limit how many searches one visitor can run (10 a minute, 60 a day), and is kept no longer than a day.</li>
 <li>Your last search (job titles, country and options, never your CV) is remembered in your browser, on your device only, so it is filled in when you come back. "Clear it", under the search button, forgets it.</li>
 <li>Server logs keep only technical information (e.g. number of job titles, country, errors) for a short time. When something breaks, a technical error report (what failed and where in the code, never your CV, your search text or your IP address) is sent to <a href="https://sentry.io/" target="_blank" rel="noopener noreferrer">Sentry</a> so it can be fixed.</li>

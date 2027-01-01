@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The [Jobs API](https://thejobsapi.com) as an optional job source with 59 country codes: ad text when available and a link to the original posting. It is a paid service with a free trial, off unless `THEJOBSAPI_KEY` is set, with daily caps on the jobs and requests it may use ([docs/sources.md](docs/sources.md#the-jobs-api)).
+- The [Jobs API](https://thejobsapi.com) as an optional job source, in five countries by default and up to 59: ad text when available and a link to the original posting. It is a paid service with a free trial, off unless `THEJOBSAPI_KEY` is set, with daily caps on the jobs and requests it may use ([docs/sources.md](docs/sources.md#the-jobs-api)).
 - Easier for search engines and AI assistants to understand and cite:
   - Structured data (schema.org) on the home page: what the app is and does, that it is free, its author, its source code and the FAQ, built from the same text as the page ([src/seo.py](src/seo.py), [src/faq.py](src/faq.py)).
   - [`/llms.txt`](static/llms.txt), a plain-text summary of the site for AI assistants and agents.
@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The weekly sources check no longer reports Jobicy as broken when a quiet week has no matching job.
 - Google Jobs results in Switzerland (and other countries whose name Google doesn't take as a place): when the country's name finds nothing, Google is asked again for the country's largest city (Zurich), which finds jobs around it.
 - Google Jobs results for some common titles Google wrongly finds nothing for ("product manager" in Switzerland): an empty answer is now retried with "jobs" added to the title, after the usual places. The logs count which retry found jobs and how often none did, to spot other such gaps. Before, such searches showed only Adzuna and Jobicy jobs, with one apply link each.
 - A source that refuses part of a search's simultaneous requests ("too many requests", seen with Adzuna on 5-title searches) is asked again after a short pause instead of losing those job titles.
