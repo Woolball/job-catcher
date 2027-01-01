@@ -15,7 +15,8 @@ REDACTED = "[redacted]"
 
 
 def _secrets():
-    return [s for s in (Config.SERP_API_KEY, Config.ADZUNA_APP_ID, Config.ADZUNA_APP_KEY) if s and len(s) >= 6]
+    keys = (Config.SERP_API_KEY, Config.ADZUNA_APP_ID, Config.ADZUNA_APP_KEY, Config.THEJOBSAPI_KEY)
+    return [s for s in keys if s and len(s) >= 6]
 
 
 def scrub(event, hint=None):

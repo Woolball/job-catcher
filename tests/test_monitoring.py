@@ -81,3 +81,10 @@ def test_scrub_removes_key_values_anywhere():
     finally:
         Config.SERP_API_KEY = original
     assert API_KEY not in str(cleaned)
+
+
+def test_scrub_removes_the_jobs_api_key(monkeypatch):
+    monkeypatch.setattr(Config, "SERP_API_KEY", "")
+    monkeypatch.setattr(Config, "THEJOBSAPI_KEY", API_KEY)
+    event = {"exception": {"values": [{"value": f"Authorization: Bearer {API_KEY}"}]}}
+    assert API_KEY not in str(monitoring.scrub(event))

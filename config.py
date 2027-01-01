@@ -51,7 +51,9 @@ class Config:
     # --- Job retrieval ---
     # Job sources, in src/fetchers/. Each only runs for the countries it covers; failures are isolated.
     SOURCES = [
-        s.strip() for s in os.getenv("SOURCES", "serpapi,adzuna,jobtech,bundesagentur,jobicy").split(",") if s.strip()
+        s.strip()
+        for s in os.getenv("SOURCES", "serpapi,adzuna,thejobsapi,jobtech,bundesagentur,jobicy").split(",")
+        if s.strip()
     ]
     SOURCE_TIMEOUT_SECONDS = _int("SOURCE_TIMEOUT_SECONDS", 25)
     HTTP_TIMEOUT_SECONDS = _int("HTTP_TIMEOUT_SECONDS", 20)
@@ -65,6 +67,13 @@ class Config:
     # Free key from https://developer.adzuna.com (the adzuna source is skipped without it)
     ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
     ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "")
+
+    # Paid key with a free trial, from https://thejobsapi.com/sign-up (skipped without it)
+    THEJOBSAPI_KEY = os.getenv("THEJOBSAPI_KEY", "").strip()  # sent as a header: no stray line break
+    # Every job returned and every request counts against the plan. These defaults keep a month inside the
+    # smallest plan (10,000 jobs and 5,000 requests); past either, searches continue with the other sources.
+    THEJOBSAPI_DAILY_JOB_LIMIT = _int("THEJOBSAPI_DAILY_JOB_LIMIT", 300)
+    THEJOBSAPI_DAILY_CALL_LIMIT = _int("THEJOBSAPI_DAILY_CALL_LIMIT", 150)
 
     # Optional error reports to Sentry (src/monitoring.py); off when empty
     SENTRY_DSN = os.getenv("SENTRY_DSN", "")

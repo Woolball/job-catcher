@@ -1,0 +1,55 @@
+{
+  "jobs": [
+    {
+      "id": 43099794,
+      "title": "Data Analyst",
+      "organization": "McGill University",
+      "url": "https://mcgill.wd3.myworkdayjobs.com/McGill_Careers/job/Sherbrooke-680/Data-Analyst_JR0000084388",
+      "apply_url": null,
+      "locations": [
+        {
+          "label": "Sherbrooke, QC"
+        }
+      ],
+      "remote": false,
+      "work_arrangement": null,
+      "posted_at": "2026-12-23T00:00:00.000Z",
+      "first_seen_at": "2026-12-24T00:45:09.000Z",
+      "description_text": "Please refer to the How to Apply for a Job (for External Candidates)"
+    },
+    {
+      "id": 42336757,
+      "title": "Data Analyst",
+      "organization": "Vintri Technologies Inc.",
+      "url": "https://secure.collage.co/jobs/vintri_technologies/67552",
+      "apply_url": "https://secure.collage.co/jobs/vintri_technologies/67552/apply",
+      "locations": [
+        {
+          "label": "Calgary, AB"
+        }
+      ],
+      "remote": false,
+      "work_arrangement": "hybrid",
+      "posted_at": null,
+      "first_seen_at": "2026-12-23T05:41:25.000Z",
+      "description_text": "We at Vintri Technologies are on a mission to create a world where data is trustworthy"
+    },
+    {
+      "id": 42831090,
+      "title": "Senior Business Data Analyst",
+      "organization": "Insight Global",
+      "url": "https://insightglobal.com/jobs/35759f0b-fb69-4308-9dcb-2fd9caa4b5bc",
+      "apply_url": "https://insightglobal.com/jobs/35759f0b-fb69-4308-9dcb-2fd9caa4b5bc",
+      "locations": [
+        {
+          "label": "Toronto, ON"
+        }
+      ],
+      "remote": false,
+      "work_arrangement": null,
+      "posted_at": "2026-12-23T17:15:55.000Z",
+      "first_seen_at": "2026-12-23T18:59:21.000Z",
+      "description_text": "Required Skills & Experience"
+    }
+  ]
+}
